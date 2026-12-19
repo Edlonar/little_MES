@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{{ t("nav.materials") }}{% endblock %}
+{% block title %}{{ t("referential.tabs.materials") }}{% endblock %}
 {% block content %}
-<h1>{{ t("nav.materials") }}</h1>
-{% include "partials/messages.html" %}
+{% include "referential/_tabs.html" %}
+<form method="get" action="/materials" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ t('material.search') }}" aria-label="{{ t('material.search') }}">
+  <button type="submit">{{ t("action.filter") }}</button>
+</form>
 <table>
   <thead><tr>
     <th>{{ t("material.code") }}</th><th>{{ t("material.name") }}</th><th>{{ t("material.unit") }}</th>
@@ -10,8 +13,10 @@
   </tr></thead>
   <tbody>
   {% for m in materials %}
-    <tr>
-      <td>{{ m.code }}</td><td>{{ m.name }}</td><td>{{ m.unit }}</td>
+    <tr class="{% if not m.is_active %}archived{% endif %}">
+      <td><a href="/materials/{{ m.id }}">{{ m.code }}</a></td>
+      <td>{{ m.name }}{% if not m.is_active %} <span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}</td>
+      <td>{{ m.unit }}</td>
       <td>{{ t("material.types." ~ m.material_type) }}</td>
       <td>{{ t("material.tracking_rules." ~ m.tracking) }}</td>
     </tr>
@@ -22,7 +27,7 @@
 </table>
 {% if can(Permission.MANAGE_MASTER_DATA) %}
 {% set form = form or {} %}
-<details {% if error %}open{% endif %}>
+<details {% if form %}open{% endif %}>
   <summary role="button" class="outline">{{ t("material.new") }}</summary>
   <form method="post" action="/materials">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

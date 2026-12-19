@@ -49,6 +49,9 @@ def render(
         "can": (lambda perm: user.can(perm)) if user else (lambda perm: False),
         "is_htmx": request.headers.get("hx-request") == "true",
     }
+    flashed = request.session.pop("flash", None) if "session" in request.scope else None
+    if isinstance(flashed, dict) and "error" not in context and "message" not in context:
+        base["error" if flashed.get("level") == "error" else "message"] = flashed.get("text")
     base.update(context)
     return templates.TemplateResponse(
         request, template, base, status_code=status_code, headers=headers

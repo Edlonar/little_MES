@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t("import.title") }}{% endblock %}
+{% block content %}
+<p>{% if kind == "materials" %}<a href="/materials">← {{ t("referential.tabs.materials") }}</a>{% else %}<a href="/work-orders">← {{ t("nav.work_orders") }}</a>{% endif %}</p>
+<h1>{{ t("import.title") }}</h1>
+{% include "partials/messages.html" %}
+<nav class="tabs"><ul>
+  {% for k in kinds %}<li><a href="/import?kind={{ k.value }}" {% if k.value == kind %}aria-current="page"{% endif %}>{{ t("import.kinds." ~ k.value) }}</a></li>{% endfor %}
+</ul></nav>
+
+<form method="post" action="/import" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <label>{{ t("import.file") }}<input type="file" name="file" accept=".csv,text/csv" required></label>
+  <button type="submit">{{ t("import.preview") }}</button>
+</form>
+<p><small>
+  {{ t("import.columns_label") }}
+  {% for f in fields %}<code>{{ column_label(f) }}</code>{% if f in required %}*{% endif %}{% if not loop.last %} ; {% endif %}{% endfor %}<br>
+  {{ t("import.format_help") }} <a href="/import/{{ kind }}/template.csv">{{ t("import.template") }}</a>
+</small></p>
+
+{% if preview %}
+<section id="preview">
+  <h2>{{ t("import.preview_title", filename=filename) if filename else t("import.preview_title_nofile") }}</h2>
+  {% for p in preview.errors %}<p class="flash error" role="alert">{{ problem(p) }}</p>{% endfor %}
+  {% if preview.ignored_columns %}<p class="flash warning">{{ t("import.ignored_columns", columns=preview.ignored_columns|join(", ")) }}</p>{% endif %}
+  {% if preview.rows %}
+  <p><strong>{{ t("import.summary", rows=preview.rows|length, valid=preview.rows|length - preview.invalid_rows|length, errors=preview.invalid_rows|length) }}</strong></p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr>
+      <th class="num">{{ t("import.line") }}</th>
+      {% for c in preview.columns %}<th>{{ column_label(c) }}</th>{% endfor %}
+      <th>{{ t("import.check") }}</th>
+    </tr></thead>
+    <tbody>
+    {% for row in preview.rows %}
+      <tr class="{% if row.errors %}row-error{% endif %}">
+        <td class="num">{{ row.line }}</td>
+        {% for c in preview.columns %}<td>{{ row.values[c] }}</td>{% endfor %}
+        <td>{% if row.errors %}{% for p in row.errors %}<span class="import-error">{{ problem(p) }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}<span class="status status-in_progress">{{ t("import.actions." ~ row.action) }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if preview.ok %}
+  <form method="post" action="/import">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <input type="hidden" name="filename" value="{{ filename }}">
+    <input type="hidden" name="confirm" value="1">
+    <textarea name="content" hidden>{{ content }}</textarea>
+    <button type="submit">{{ t("import.confirm", n=preview.rows|length) }}</button>
+  </form>
+  {% else %}
+  <p class="flash warning">{{ t("import.blocked") }}</p>
+  <button type="button" disabled>{{ t("import.confirm_blocked") }}</button>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

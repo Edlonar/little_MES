@@ -4,8 +4,8 @@ Open MES is an open-source **Manufacturing Execution System** (ISA-95 level 3) f
 medium plants. It runs **on-premise**, is written in **Python**, and is released under the
 **MIT** license.
 
-> **Status: pre-alpha.** This repository contains the MVP skeleton: accounts and roles, audit
-> trail, translations, materials and work orders. The MVP targets **discrete** production;
+> **Status: pre-alpha.** This repository contains the MVP skeleton (accounts and roles, audit
+> trail, translations, work orders) and the master data (lot 1). The MVP targets **discrete** production;
 > batch and continuous modes, and machine data collection, come in V1.
 
 ## Features in this version
@@ -18,7 +18,24 @@ medium plants. It runs **on-premise**, is written in **Python**, and is released
   the ORM and by a database trigger. Searchable by user, object and period, exportable to CSV.
 - **User interface in English and French**, from one JSON file per language. Adding a language
   means dropping a file (see [Translations](#translations)).
-- **Materials** (items) and **work orders** with their lifecycle:
+- **First-start wizard** (`/setup`, shown while no account exists): language, site and time
+  zone, first administrator, then starting data (default reason set, demo line, or nothing).
+  It also checks the database and the migrations.
+- **Plant model** (ISA-95): site › areas › lines › stations › equipment. Codes are unique within
+  their parent; elements are archived, never deleted. Each line has an execution model
+  (discrete in the MVP). Weekly **shift calendar** per site, giving the OEE opening time.
+- **Materials** with unit, type and tracking rule (none, lot, serial), and **versioned routings
+  with their bill of materials**: operations with station, standard and setup time, expected
+  parameters; components consumed at an operation. A version goes draft → validated → obsolete;
+  only a draft can be changed and "New version" copies the current one.
+- **Downtime and scrap reasons**: category › reason tree, planned / unplanned on the category,
+  reasons offered on chosen stations, tablet display order, archiving instead of deleting.
+- **CSV import** of materials and work orders, **all or nothing**: a preview lists every line
+  with its errors and nothing is imported while one line is invalid. Headers and values are
+  recognised in every loaded language (`quantité`, `Produit fini`...), separator `;` or `,`.
+- Master data is changed by administrators only; team leads can read it. Entered labels are
+  not translated.
+- **Work orders** with their lifecycle:
   `created → planned → released → in progress ⇄ suspended → completed → closed` (+ `cancelled`).
 - **Server-rendered UI** with HTMX and Jinja2 (no JavaScript build), and a **JSON REST API**
   with OpenAPI docs at `/api/v1/docs`. Both use the same service layer and permission checks.

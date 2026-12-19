@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}{{ material.code }}{% endblock %}
+
+{% macro operation_fields(op=None, next_seq=10) %}
+  <div class="grid">
+    <label>{{ t("routing.sequence") }}<input type="number" name="sequence" min="1" max="99999" value="{{ op.sequence if op else next_seq }}" required></label>
+    <label>{{ t("routing.operation") }}<input name="name" value="{{ op.name if op else '' }}" required maxlength="200"></label>
+    <label>{{ t("routing.work_unit") }}
+      <select name="work_unit_id" required>
+        {% for u in work_units %}<option value="{{ u.id }}" {% if op and op.work_unit_id == u.id %}selected{% endif %}>{{ u.work_center.code }} › {{ u.code }} · {{ u.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="grid">
+    <label>{{ t("routing.standard_time") }}<input name="standard_time" inputmode="decimal" value="{{ fmt_num(op.standard_time) if op else '' }}" required></label>
+    <label>{{ t("routing.setup_time") }}<input name="setup_time" inputmode="decimal" value="{{ fmt_num(op.setup_time) if op else '0' }}"></label>
+  </div>
+  <div class="grid">
+    <label>{{ t("routing.parameters") }}<textarea name="parameters" rows="2" placeholder="{{ t('routing.parameters_hint') }}">{{ format_parameters(op.parameters) if op else '' }}</textarea></label>
+    <label>{{ t("routing.instructions") }}<textarea name="instructions" rows="2">{{ op.instructions if op else '' }}</textarea></label>
+  </div>
+{% endmacro %}
+
+{% block content %}
+{% include "referential/_tabs.html" %}
+{% set manage = can(Permission.MANAGE_MASTER_DATA) %}
+<p><a href="/materials">← {{ t("referential.tabs.materials") }}</a></p>
+<article>
+  <header class="page-head">
+    <strong>{{ material.code }} · {{ material.name }}
+      {% if not material.is_active %}<span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}</strong>
+    {% if manage %}
+    <form method="post" action="/materials/{{ material.id }}/{{ 'archive' if material.is_active else 'restore' }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="secondary outline small">{{ t("action.archive") if material.is_active else t("action.restore") }}</button>
+    </form>
+    {% endif %}
+  </header>
+  <p>{{ t("material.types." ~ material.material_type) }} · {{ t("material.unit") }} {{ material.unit }} · {{ t("material.tracking") }} : {{ t("material.tracking_rules." ~ material.tracking) }}</p>
+  {% if manage %}
+  <details class="inline-edit"><summary>{{ t("action.edit") }}</summary>
+    <form method="post" action="/materials/{{ material.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="grid">
+        <label>{{ t("material.name") }}<input name="name" value="{{ material.name }}" required maxlength="200"></label>
+        <label>{{ t("material.unit") }}<input name="unit" value="{{ material.unit }}" required maxlength="16"></label>
+        <label>{{ t("material.type") }}
+          <select name="material_type">{% for mt in material_types %}<option value="{{ mt.value }}" {% if material.material_type == mt.value %}selected{% endif %}>{{ t("material.types." ~ mt.value) }}</option>{% endfor %}</select>
+        </label>
+        <label>{{ t("material.tracking") }}
+          <select name="tracking">{% for tr in tracking_rules %}<option value="{{ tr.value }}" {% if material.tracking == tr.value %}selected{% endif %}>{{ t("material.tracking_rules." ~ tr.value) }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <button type="submit">{{ t("action.save") }}</button>
+    </form>
+  </details>
+  {% endif %}
+</article>
+
+<section>
+  <hgroup class="page-head">
+    <h2>{{ t("routing.title") }}</h2>
+    {% if manage and not has_draft and material.is_active %}
+    <form method="post" action="/materials/{{ material.id }}/versions" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit">{{ t("routing.new_version") }}</button>
+    </form>
+    {% endif %}
+  </hgroup>
+  {% if routings %}
+  <nav class="versions" aria-label="{{ t('routing.versions') }}"><ul>
+    {% for r in routings %}
+    <li><a href="/materials/{{ material.id }}?version={{ r.version }}" {% if routing and r.id == routing.id %}aria-current="page"{% endif %}>v{{ r.version }} <span class="status status-routing-{{ r.status }}">{{ t("routing.status." ~ r.status) }}</span></a></li>
+    {% endfor %}
+  </ul></nav>
+  {% else %}
+  <p>{{ t("routing.none") }}</p>
+  {% endif %}
+
+  {% if routing %}
+  {% set editable = manage and routing.is_editable %}
+  <p>
+    <strong>v{{ routing.version }}</strong> · {{ t("routing.status." ~ routing.status) }}
+    {% if routing.validated_at %} · {{ t("routing.validated_on", date=fmt_dt(routing.validated_at)) }}{% endif %}
+  </p>
+  {% if routing.status == "validated" %}<p class="flash success">{{ t("routing.locked_help") }}</p>{% endif %}
+  {% if routing.is_editable and validation_errors %}
+  <div class="flash warning"><p>{{ t("routing.cannot_validate_yet") }}</p><ul>{% for key in validation_errors %}<li>{{ t(key) }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  <h3>{{ t("routing.operations") }}</h3>
+  <table>
+    <thead><tr>
+      <th class="num">{{ t("routing.sequence") }}</th><th>{{ t("routing.operation") }}</th><th>{{ t("routing.work_unit") }}</th>
+      <th class="num">{{ t("routing.standard_time_short") }}</th><th class="num">{{ t("routing.setup_time_short") }}</th><th>{{ t("routing.parameters") }}</th>{% if editable %}<th></th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for op in routing.operations %}
+      <tr>
+        <td class="num">{{ op.sequence }}</td><td>{{ op.name }}</td>
+        <td>{{ op.work_unit.code }} · {{ op.work_unit.name }}{% if not op.work_unit.is_usable %} <span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}</td>
+        <td class="num">{{ fmt_num(op.standard_time) }}</td><td class="num">{{ fmt_num(op.setup_time) }}</td>
+        <td>{% for p in op.parameters %}{{ p.name }}{% if p.value %} = {{ p.value }}{% endif %}{% if not loop.last %} ; {% endif %}{% else %}—{% endfor %}</td>
+        {% if editable %}
+        <td>
+          <details class="inline-edit"><summary>{{ t("action.edit") }}</summary>
+            <form method="post" action="/routings/{{ routing.id }}/operations/{{ op.id }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              {{ operation_fields(op) }}
+              <button type="submit">{{ t("action.save") }}</button>
+            </form>
+          </details>
+          <form method="post" action="/routings/{{ routing.id }}/operations/{{ op.id }}/delete" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="secondary outline small">{{ t("action.delete") }}</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="7">{{ t("routing.no_operation") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if editable %}
+  <details>
+    <summary role="button" class="outline">{{ t("routing.add_operation") }}</summary>
+    {% if work_units %}
+    <form method="post" action="/routings/{{ routing.id }}/operations">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ operation_fields(None, ((routing.operations|map(attribute="sequence")|max) if routing.operations else 0) + 10) }}
+      <button type="submit">{{ t("action.create") }}</button>
+    </form>
+    {% else %}
+    <p class="flash warning">{{ t("routing.no_work_unit") }} <a href="/referential/plant">{{ t("referential.tabs.plant") }}</a></p>
+    {% endif %}
+  </details>
+  {% endif %}
+
+  <h3>{{ t("routing.bom", version=routing.version) }}</h3>
+  <table>
+    <thead><tr>
+      <th>{{ t("routing.component") }}</th><th class="num">{{ t("routing.quantity_per_unit", unit=material.unit) }}</th>
+      <th>{{ t("material.unit") }}</th><th>{{ t("routing.consumed_at") }}</th>{% if editable %}<th></th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for line in routing.bom_lines %}
+      <tr>
+        <td>{{ line.component.code }} · {{ line.component.name }}</td><td class="num">{{ fmt_num(line.quantity) }}</td>
+        <td>{{ line.component.unit }}</td>
+        <td>{% if line.operation %}{{ line.operation.sequence }} {{ line.operation.name }}{% else %}—{% endif %}</td>
+        {% if editable %}
+        <td><form method="post" action="/routings/{{ routing.id }}/bom/{{ line.id }}/delete" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="secondary outline small">{{ t("action.delete") }}</button>
+        </form></td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="5">{{ t("routing.no_component") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if editable %}
+  <details>
+    <summary role="button" class="outline">{{ t("routing.add_component") }}</summary>
+    <form method="post" action="/routings/{{ routing.id }}/bom">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="grid">
+        <label>{{ t("routing.component") }}
+          <select name="component_id" required>{% for c in components %}<option value="{{ c.id }}">{{ c.code }} · {{ c.name }} ({{ c.unit }})</option>{% endfor %}</select>
+        </label>
+        <label>{{ t("routing.quantity_per_unit", unit=material.unit) }}<input name="quantity" inputmode="decimal" required></label>
+        <label>{{ t("routing.consumed_at") }}
+          <select name="operation_sequence"><option value="">—</option>{% for op in routing.operations %}<option value="{{ op.sequence }}">{{ op.sequence }} {{ op.name }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <button type="submit">{{ t("action.create") }}</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if manage %}
+  <div class="actions">
+    {% if routing.is_editable %}
+    <form method="post" action="/routings/{{ routing.id }}/validate" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" {% if validation_errors %}disabled{% endif %}>{{ t("routing.validate", version=routing.version) }}</button>
+    </form>
+    <form method="post" action="/routings/{{ routing.id }}/delete" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="secondary outline">{{ t("routing.delete_draft") }}</button>
+    </form>
+    <p><small>{{ t("routing.validate_help") }}</small></p>
+    {% elif routing.status == "validated" %}
+    <form method="post" action="/routings/{{ routing.id }}/obsolete" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="secondary outline">{{ t("routing.make_obsolete") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

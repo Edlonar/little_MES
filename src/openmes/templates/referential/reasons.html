@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}{{ t("referential.tabs.reasons") }}{% endblock %}
+
+{% macro move_buttons(url) %}
+<form method="post" action="{{ url }}/up" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary outline small" title="{{ t('action.move_up') }}" aria-label="{{ t('action.move_up') }}">↑</button></form>
+<form method="post" action="{{ url }}/down" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary outline small" title="{{ t('action.move_down') }}" aria-label="{{ t('action.move_down') }}">↓</button></form>
+{% endmacro %}
+
+{% macro archive_button(url, archived) %}
+<form method="post" action="{{ url }}/{{ 'restore' if archived else 'archive' }}" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="secondary outline small">{{ t("action.restore") if archived else t("action.archive") }}</button>
+</form>
+{% endmacro %}
+
+{% macro reason_fields(category, r=None) %}
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <div class="grid">
+    <label>{{ t("reason.code") }}<input name="code" value="{{ r.code if r else '' }}" required maxlength="32"></label>
+    <label>{{ t("reason.name") }}<input name="name" value="{{ r.name if r else '' }}" required maxlength="200"></label>
+    <label>{{ t("reason.category") }}
+      <select name="category_id">
+        {% for c in categories if not c.is_archived %}<option value="{{ c.id }}" {% if c.id == category.id %}selected{% endif %}>{{ c.code }} · {{ c.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  {% if work_units %}
+  <fieldset class="weekdays">
+    <legend>{{ t("reason.work_units") }}</legend>
+    {% set selected_units = r.work_units|map(attribute="id")|list if r else [] %}
+    {% for u in work_units %}
+    <label><input type="checkbox" name="work_unit_ids" value="{{ u.id }}" {% if u.id in selected_units %}checked{% endif %}>{{ u.code }}</label>
+    {% endfor %}
+    <small>{{ t("reason.work_units_help") }}</small>
+  </fieldset>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+{% include "referential/_tabs.html" %}
+{% set manage = can(Permission.MANAGE_MASTER_DATA) %}
+<nav class="tabs secondary-tabs"><ul>
+  {% for k in kinds %}<li><a href="/referential/reasons?kind={{ k.value }}" {% if k.value == kind %}aria-current="page"{% endif %}>{{ t("reason.kinds." ~ k.value) }}</a></li>{% endfor %}
+</ul></nav>
+
+<div class="reason-layout">
+<div>
+{% for c in categories %}
+<article id="r-{{ c.id }}" class="reason-category {% if c.is_archived %}archived{% endif %}">
+  <header class="tree-row">
+    <span><strong>{{ c.code }} · {{ c.name }}</strong>
+      {% if kind == "downtime" %}<span class="status {% if c.planned %}status-completed{% else %}status-released{% endif %}">{{ t("reason.planned") if c.planned else t("reason.unplanned") }}</span>{% endif %}
+      {% if c.is_archived %}<span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}
+    </span>
+    {% if manage %}
+    <span class="row-actions">
+      {{ move_buttons("/referential/reasons/categories/" ~ c.id) }}
+      <details class="inline-edit"><summary>{{ t("action.edit") }}</summary>
+        <form method="post" action="/referential/reasons/categories/{{ c.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="grid">
+            <label>{{ t("reason.code") }}<input name="code" value="{{ c.code }}" required maxlength="32"></label>
+            <label>{{ t("reason.name") }}<input name="name" value="{{ c.name }}" required maxlength="200"></label>
+          </div>
+          {% if kind == "downtime" %}<label><input type="checkbox" name="planned" value="true" {% if c.planned %}checked{% endif %}> {{ t("reason.planned_help") }}</label>{% endif %}
+          <button type="submit">{{ t("action.save") }}</button>
+        </form>
+      </details>
+      {{ archive_button("/referential/reasons/categories/" ~ c.id, c.is_archived) }}
+    </span>
+    {% endif %}
+  </header>
+  <ul class="reasons">
+    {% for r in c.reasons %}
+    <li id="r-{{ r.id }}" class="tree-row {% if r.is_archived %}archived{% endif %}">
+      <span>{{ r.code }} · {{ r.name }}
+        {% if r.work_units %}<small>({{ t("reason.offered_on") }} {{ r.work_units|map(attribute="code")|join(", ") }})</small>{% endif %}
+        {% if r.is_archived %}<span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}
+      </span>
+      {% if manage %}
+      <span class="row-actions">
+        {{ move_buttons("/referential/reasons/" ~ r.id) }}
+        <details class="inline-edit"><summary>{{ t("action.edit") }}</summary>
+          <form method="post" action="/referential/reasons/{{ r.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            {{ reason_fields(c, r) }}
+            <button type="submit">{{ t("action.save") }}</button>
+          </form>
+        </details>
+        {{ archive_button("/referential/reasons/" ~ r.id, r.is_archived) }}
+      </span>
+      {% endif %}
+    </li>
+    {% else %}
+    <li>{{ t("reason.none") }}</li>
+    {% endfor %}
+  </ul>
+  {% if manage and not c.is_archived %}
+  <details class="add"><summary>+ {{ t("reason.new") }}</summary>
+    <form method="post" action="/referential/reasons">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ reason_fields(c) }}
+      <button type="submit">{{ t("action.create") }}</button>
+    </form>
+  </details>
+  {% endif %}
+</article>
+{% else %}
+<p>{{ t("reason.no_category") }}</p>
+{% endfor %}
+
+{% if manage %}
+<details>
+  <summary role="button" class="outline">+ {{ t("reason.new_category") }}</summary>
+  <form method="post" action="/referential/reasons/categories">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <div class="grid">
+      <label>{{ t("reason.code") }}<input name="code" required maxlength="32"></label>
+      <label>{{ t("reason.name") }}<input name="name" required maxlength="200"></label>
+    </div>
+    {% if kind == "downtime" %}<label><input type="checkbox" name="planned" value="true"> {{ t("reason.planned_help") }}</label>{% endif %}
+    <button type="submit">{{ t("action.create") }}</button>
+  </form>
+</details>
+{% endif %}
+</div>
+<aside>
+  <article>
+    <header><strong>{{ t("reason.rules_title") }}</strong></header>
+    <ul>
+      <li>{{ t("reason.rule_planned") }}</li>
+      <li>{{ t("reason.rule_archive") }}</li>
+      <li>{{ t("reason.rule_order") }}</li>
+      <li>{{ t("reason.rule_not_translated") }}</li>
+    </ul>
+    {% if manage %}
+    <form method="post" action="/referential/reasons/defaults">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="outline">{{ t("reason.load_defaults") }}</button>
+    </form>
+    {% endif %}
+  </article>
+</aside>
+</div>
+{% endblock %}

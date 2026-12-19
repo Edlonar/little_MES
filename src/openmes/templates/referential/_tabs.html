@@ -1,0 +1,13 @@
+<hgroup class="page-head">
+  <h1>{{ t("nav.referential") }}</h1>
+  {% if can(Permission.MANAGE_MASTER_DATA) %}<a href="/import?kind=materials" role="button" class="outline">{{ t("import.title") }}</a>{% endif %}
+</hgroup>
+<nav class="tabs" aria-label="{{ t('nav.referential') }}">
+  <ul>
+    {% for key, url in [("plant", "/referential/plant"), ("materials", "/materials"), ("shifts", "/referential/shifts"), ("reasons", "/referential/reasons")] %}
+    <li><a href="{{ url }}" {% if tab == key %}aria-current="page"{% endif %}>{{ t("referential.tabs." ~ key) }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{% if not can(Permission.MANAGE_MASTER_DATA) %}<p class="flash warning">{{ t("referential.read_only") }}</p>{% endif %}
+{% include "partials/messages.html" %}

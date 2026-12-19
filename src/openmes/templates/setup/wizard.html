@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ t("setup.title") }}{% endblock %}
+{% block content %}
+<article class="wizard">
+  <header>
+    <h1>{{ t("setup.title") }}</h1>
+    <ol class="steps">
+      {% for n in [1, 2, 3, 4] %}<li class="{% if n == step %}current{% elif n < step %}done{% endif %}">{{ n }}. {{ t("setup.steps." ~ n) }}</li>{% endfor %}
+    </ol>
+  </header>
+  {% include "partials/messages.html" %}
+
+  {% if step == 1 %}
+  <form method="post" action="/setup">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p>{{ t("setup.language_help") }}</p>
+    <fieldset>
+      {% for code, name in languages %}
+      <label><input type="radio" name="language" value="{{ code }}" {% if code == lang %}checked{% endif %}> {{ name }}</label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">{{ t("setup.next") }}</button>
+  </form>
+
+  {% elif step == 2 %}
+  <form method="post" action="/setup/site">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p>{{ t("setup.site_help") }}</p>
+    <label>{{ t("setup.site_name") }}<input name="site_name" value="{{ state.site_name or '' }}" required maxlength="200" autofocus></label>
+    <div class="grid">
+      <label>{{ t("setup.site_code") }}<input name="site_code" value="{{ state.site_code or default_site_code }}" required maxlength="32"></label>
+      <label>{{ t("plant.timezone") }}<input name="timezone" value="{{ state.timezone or 'Europe/Paris' }}" list="timezones" required></label>
+    </div>
+    <datalist id="timezones">{% for tz in timezones %}<option value="{{ tz }}">{% endfor %}</datalist>
+    <div class="actions">
+      <a href="/setup" role="button" class="secondary outline">{{ t("setup.back") }}</a>
+      <button type="submit">{{ t("setup.next") }}</button>
+    </div>
+  </form>
+
+  {% elif step == 3 %}
+  {% set form = form or {} %}
+  <div class="grid">
+    <form method="post" action="/setup/admin">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p>{{ t("setup.admin_help") }}</p>
+      <label>{{ t("user.username") }}<input name="username" value="{{ form.username or 'admin' }}" required autocomplete="username"></label>
+      <label>{{ t("user.full_name") }}<input name="full_name" value="{{ form.full_name or '' }}"></label>
+      <label>{{ t("login.password") }}<input type="password" name="password" required autocomplete="new-password"></label>
+      <label>{{ t("setup.confirm_password") }}<input type="password" name="confirm_password" required autocomplete="new-password"></label>
+      <div class="actions">
+        <a href="/setup/site" role="button" class="secondary outline">{{ t("setup.back") }}</a>
+        <button type="submit">{{ t("setup.next") }}</button>
+      </div>
+    </form>
+    <aside>{% include "setup/_summary.html" %}</aside>
+  </div>
+
+  {% else %}
+  <div class="grid">
+    <form method="post" action="/setup/data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p>{{ t("setup.data_help") }}</p>
+      <label><input type="checkbox" name="defaults" value="true" checked> {{ t("setup.load_defaults") }}</label>
+      <label><input type="checkbox" name="demo" value="true"> {{ t("setup.load_demo") }}</label>
+      <fieldset>
+        <legend>{{ t("setup.then") }}</legend>
+        <label><input type="radio" name="next_step" value="plant" checked> {{ t("setup.then_plant") }}</label>
+        <label><input type="radio" name="next_step" value="import"> {{ t("setup.then_import") }}</label>
+      </fieldset>
+      <button type="submit">{{ t("setup.finish") }}</button>
+    </form>
+    <aside>{% include "setup/_summary.html" %}</aside>
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

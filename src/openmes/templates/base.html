@@ -15,7 +15,7 @@
       {% if user %}
       <ul>
         <li><a href="/work-orders">{{ t("nav.work_orders") }}</a></li>
-        <li><a href="/materials">{{ t("nav.materials") }}</a></li>
+        {% if can(Permission.MANAGE_WORK_ORDERS) %}<li><a href="/referential">{{ t("nav.referential") }}</a></li>{% endif %}
         {% if can(Permission.VIEW_AUDIT) %}<li><a href="/audit">{{ t("nav.audit") }}</a></li>{% endif %}
         {% if can(Permission.MANAGE_USERS) %}<li><a href="/admin/users">{{ t("nav.users") }}</a></li>{% endif %}
         <li><a href="/account" title="{{ t('nav.account') }}">{{ user.full_name or user.username }}</a></li>

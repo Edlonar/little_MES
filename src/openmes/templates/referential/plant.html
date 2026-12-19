@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ t("referential.tabs.plant") }}{% endblock %}
+
+{% macro node_fields(level, n=None) %}
+  <div class="grid">
+    <label>{{ t("plant.code") }}<input name="code" value="{{ n.code if n else '' }}" required maxlength="64"></label>
+    <label>{{ t("plant.name") }}<input name="name" value="{{ n.name if n else '' }}" required maxlength="200"></label>
+    <label>{{ t("plant.sort_order") }}<input type="number" name="sort_order" min="0" value="{{ n.sort_order if n else 0 }}"></label>
+  </div>
+  {% if level == "work_center" %}
+  <label>{{ t("plant.execution_model") }}
+    <select name="execution_model">
+      {% for m in execution_models %}<option value="{{ m.value }}" {% if n and n.execution_model == m.value %}selected{% endif %}>{{ t("plant.execution_models." ~ m.value) }}</option>{% endfor %}
+    </select>
+  </label>
+  {% elif level == "equipment" %}
+  <label>{{ t("plant.equipment_class") }}<input name="equipment_class" value="{{ n.equipment_class if n else '' }}" maxlength="64"></label>
+  {% endif %}
+{% endmacro %}
+
+{% macro add_form(level, parent=None) %}
+<details class="add">
+  <summary>+ {{ t("plant.add." ~ level) }}</summary>
+  <form method="post" action="/referential/plant/nodes">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="level" value="{{ level }}">
+    {% if parent %}<input type="hidden" name="parent_id" value="{{ parent.id }}">{% endif %}
+    {{ node_fields(level) }}
+    <button type="submit">{{ t("action.create") }}</button>
+  </form>
+</details>
+{% endmacro %}
+
+{% macro node(n, level) %}
+<li id="node-{{ n.id }}" class="tree-node {% if n.is_archived %}archived{% endif %}">
+  <div class="tree-row">
+    <span><small class="level">{{ t("plant.levels." ~ level) }}</small> <strong>{{ n.code }}</strong> · {{ n.name }}
+      {% if level == "work_center" %}<span class="status">{{ t("plant.execution_models." ~ n.execution_model) }}</span>{% endif %}
+      {% if level == "equipment" and n.equipment_class %}<small>({{ n.equipment_class }})</small>{% endif %}
+      {% if n.is_archived %}<span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}
+    </span>
+    {% if can(Permission.MANAGE_MASTER_DATA) %}
+    <span class="row-actions">
+      <details class="inline-edit">
+        <summary>{{ t("action.edit") }}</summary>
+        <form method="post" action="/referential/plant/{{ level }}/{{ n.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          {{ node_fields(level, n) }}
+          <button type="submit">{{ t("action.save") }}</button>
+        </form>
+      </details>
+      <form method="post" action="/referential/plant/{{ level }}/{{ n.id }}/{{ 'restore' if n.is_archived else 'archive' }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary outline small">{{ t("action.restore") if n.is_archived else t("action.archive") }}</button>
+      </form>
+    </span>
+    {% endif %}
+  </div>
+  {% set sub = child_level.get(level) %}
+  {% if sub %}
+  <ul>
+    {% for c in n.children %}{{ node(c, sub.value) }}{% endfor %}
+    {% if can(Permission.MANAGE_MASTER_DATA) and not n.is_archived %}<li class="tree-add">{{ add_form(sub.value, n) }}</li>{% endif %}
+  </ul>
+  {% endif %}
+</li>
+{% endmacro %}
+
+{% block content %}
+{% include "referential/_tabs.html" %}
+<article>
+  <header><strong>{{ t("plant.site") }} {{ site.code }}</strong></header>
+  {% if can(Permission.MANAGE_MASTER_DATA) %}
+  <form method="post" action="/referential/plant/site">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid">
+      <label>{{ t("plant.name") }}<input name="name" value="{{ site.name }}" required maxlength="200"></label>
+      <label>{{ t("plant.timezone") }}<input name="timezone" value="{{ site.timezone }}" list="timezones" required></label>
+      <label>{{ t("plant.default_language") }}
+        <select name="default_language">
+          {% for code, name in languages %}<option value="{{ code }}" {% if code == site.default_language %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <datalist id="timezones">{% for tz in timezones %}<option value="{{ tz }}">{% endfor %}</datalist>
+    <button type="submit">{{ t("action.save") }}</button>
+  </form>
+  {% else %}
+  <p>{{ site.name }} · {{ site.timezone }}</p>
+  {% endif %}
+  <p><small>{{ t("plant.calendar_hint") }} <a href="/referential/shifts">{{ t("referential.tabs.shifts") }}</a></small></p>
+</article>
+
+<ul class="tree">
+  {% for a in areas %}{{ node(a, "area") }}{% endfor %}
+  {% if can(Permission.MANAGE_MASTER_DATA) %}<li class="tree-add">{{ add_form("area") }}</li>{% endif %}
+</ul>
+{% if not areas %}<p>{{ t("plant.empty") }}</p>{% endif %}
+{% endblock %}

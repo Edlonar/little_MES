@@ -29,7 +29,7 @@ def test_health(client: TestClient) -> None:
     assert client.get("/api/v1/health").json()["status"] == "ok"
 
 
-def test_login_page_in_browser_language(client: TestClient) -> None:
+def test_login_page_in_browser_language(client: TestClient, operator: User) -> None:
     assert "Connexion" in client.get("/login", headers={"accept-language": "fr-FR"}).text
     assert "Sign in" in client.get("/login").text
 
