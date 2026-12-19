@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t("account.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("account.title") }}</h1>
+{% include "partials/messages.html" %}
+{% if user.must_change_password %}
+<p class="flash warning" role="alert">{{ t("password.must_change") }}</p>
+{% endif %}
+<dl>
+  <dt>{{ t("user.username") }}</dt><dd>{{ user.username }}</dd>
+  <dt>{{ t("user.role") }}</dt><dd>{{ t("role." ~ user.role) }}</dd>
+  <dt>{{ t("nav.language") }}</dt><dd>{{ languages | selectattr(0, "equalto", lang) | map(attribute=1) | first }}</dd>
+</dl>
+<article>
+  <h2>{{ t("password.change") }}</h2>
+  <form method="post" action="/account/password">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t("password.current") }}
+      <input type="password" name="current_password" autocomplete="current-password" required>
+    </label>
+    <label>{{ t("password.new") }}
+      <input type="password" name="new_password" autocomplete="new-password" required>
+    </label>
+    <label>{{ t("password.confirm") }}
+      <input type="password" name="confirm_password" autocomplete="new-password" required>
+    </label>
+    <button type="submit">{{ t("action.save") }}</button>
+  </form>
+</article>
+{% endblock %}

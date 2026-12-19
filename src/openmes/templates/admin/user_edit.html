@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ target.username }}{% endblock %}
+{% block content %}
+<p><a href="/admin/users">← {{ t("nav.users") }}</a></p>
+<h1>{{ target.username }}</h1>
+{% include "partials/messages.html" %}
+<article>
+  <form method="post" action="/admin/users/{{ target.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t("user.full_name") }}<input name="full_name" value="{{ target.full_name }}"></label>
+    <label>{{ t("user.role") }}
+      <select name="role">
+        {% for r in roles %}<option value="{{ r.value }}" {% if target.role == r.value %}selected{% endif %}>{{ t("role." ~ r.value) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><input type="checkbox" name="is_active" value="true" role="switch" {% if target.is_active %}checked{% endif %}> {{ t("user.active") }}</label>
+    <button type="submit">{{ t("action.save") }}</button>
+  </form>
+</article>
+<article>
+  <h2>{{ t("password.reset") }}</h2>
+  <p>{{ t("password.reset_help") }}</p>
+  <form method="post" action="/admin/users/{{ target.id }}/password">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t("password.new") }}<input type="password" name="new_password" autocomplete="new-password" required></label>
+    <button type="submit" class="secondary">{{ t("password.reset") }}</button>
+  </form>
+</article>
+{% endblock %}

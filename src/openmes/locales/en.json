@@ -1,0 +1,169 @@
+{
+  "app": { "name": "Open MES" },
+  "nav": {
+    "work_orders": "Work orders",
+    "materials": "Materials",
+    "audit": "Audit trail",
+    "users": "Users",
+    "account": "My account",
+    "logout": "Log out",
+    "language": "Language"
+  },
+  "action": {
+    "save": "Save",
+    "create": "Create",
+    "edit": "Edit",
+    "filter": "Filter"
+  },
+  "login": {
+    "title": "Sign in",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "invalid": "Invalid username or password, or account locked."
+  },
+  "account": { "title": "My account" },
+  "password": {
+    "change": "Change my password",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "changed": "Your password has been changed.",
+    "mismatch": "The two new passwords do not match.",
+    "current_invalid": "The current password is incorrect.",
+    "must_differ": "The new password must be different from the current one.",
+    "must_change": "Please choose a new password before going on.",
+    "too_short": "The password must be at least {min_length} characters long.",
+    "needs_mix": "The password must mix letters with digits or symbols.",
+    "reset": "Reset password",
+    "reset_help": "The user will have to choose a new password at next sign-in.",
+    "reset_done": "The password has been reset."
+  },
+  "role": {
+    "operator": "Operator",
+    "team_lead": "Team lead",
+    "admin": "Administrator"
+  },
+  "user": {
+    "new": "New user",
+    "username": "Username",
+    "full_name": "Full name",
+    "role": "Role",
+    "state": "State",
+    "active": "Active",
+    "inactive": "Inactive",
+    "locked": "Locked",
+    "initial_password": "Initial password",
+    "username_required": "A username is required.",
+    "username_taken": "The username {username} is already used.",
+    "cannot_demote_self": "You cannot deactivate your own account or remove your own admin role."
+  },
+  "material": {
+    "new": "New material",
+    "code": "Code",
+    "name": "Name",
+    "unit": "Unit",
+    "type": "Type",
+    "tracking": "Tracking",
+    "none": "No material yet.",
+    "code_taken": "The code {code} is already used.",
+    "types": {
+      "raw": "Raw material",
+      "semi_finished": "Semi-finished",
+      "finished": "Finished good"
+    },
+    "tracking_rules": {
+      "none": "None",
+      "lot": "By lot",
+      "serial": "By serial number"
+    }
+  },
+  "work_order": {
+    "new": "New work order",
+    "title": "Work order {number}",
+    "number": "Number",
+    "number_auto": "Generated automatically if empty",
+    "material": "Material",
+    "quantity": "Quantity",
+    "priority": "Priority",
+    "planned_start": "Planned start",
+    "planned_end": "Planned end",
+    "actual_start": "Actual start",
+    "actual_end": "Actual end",
+    "notes": "Notes",
+    "origin": "Origin",
+    "status_label": "Status",
+    "filter_status": "Status",
+    "all_statuses": "All statuses",
+    "none": "No work order.",
+    "no_material": "Create a material before creating work orders.",
+    "history": "View the history of this work order",
+    "reason": "Reason",
+    "reason_required": "A reason is required for this action.",
+    "material_invalid": "Unknown or inactive material.",
+    "number_taken": "The number {number} is already used.",
+    "transition_not_allowed": "This action is not allowed in the current status.",
+    "count": { "one": "{n} work order", "other": "{n} work orders" },
+    "status": {
+      "created": "Created",
+      "planned": "Planned",
+      "released": "Released",
+      "in_progress": "In progress",
+      "suspended": "Suspended",
+      "completed": "Completed",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "actions": {
+      "plan": "Plan",
+      "release": "Release",
+      "start": "Start",
+      "suspend": "Suspend",
+      "resume": "Resume",
+      "complete": "Complete",
+      "close": "Close",
+      "cancel": "Cancel"
+    },
+    "origins": {
+      "manual": "Manual",
+      "erp": "ERP"
+    }
+  },
+  "audit": {
+    "when": "When",
+    "user": "User",
+    "entity": "Object",
+    "action": "Action",
+    "changes": "Changes",
+    "reason": "Reason",
+    "from": "From",
+    "to": "To",
+    "none": "No entry.",
+    "export_csv": "Export CSV",
+    "entities": {
+      "user": "User",
+      "material": "Material",
+      "work_order": "Work order"
+    },
+    "actions": {
+      "create": "Created",
+      "update": "Updated",
+      "status_change": "Status change",
+      "login": "Signed in",
+      "login_failed": "Failed sign-in",
+      "locked": "Account locked",
+      "password_change": "Password changed",
+      "password_reset": "Password reset"
+    }
+  },
+  "error": {
+    "title": "Something went wrong",
+    "back_home": "Back to home page",
+    "forbidden": "You are not allowed to do this.",
+    "not_found": "This item does not exist.",
+    "not_authenticated": "Please sign in.",
+    "csrf": "Your session has expired. Reload the page and try again.",
+    "invalid_input": "Some fields are invalid.",
+    "site_required": "No site is configured."
+  }
+}

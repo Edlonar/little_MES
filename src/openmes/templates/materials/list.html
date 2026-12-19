@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ t("nav.materials") }}{% endblock %}
+{% block content %}
+<h1>{{ t("nav.materials") }}</h1>
+{% include "partials/messages.html" %}
+<table>
+  <thead><tr>
+    <th>{{ t("material.code") }}</th><th>{{ t("material.name") }}</th><th>{{ t("material.unit") }}</th>
+    <th>{{ t("material.type") }}</th><th>{{ t("material.tracking") }}</th>
+  </tr></thead>
+  <tbody>
+  {% for m in materials %}
+    <tr>
+      <td>{{ m.code }}</td><td>{{ m.name }}</td><td>{{ m.unit }}</td>
+      <td>{{ t("material.types." ~ m.material_type) }}</td>
+      <td>{{ t("material.tracking_rules." ~ m.tracking) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5">{{ t("material.none") }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if can(Permission.MANAGE_MASTER_DATA) %}
+{% set form = form or {} %}
+<details {% if error %}open{% endif %}>
+  <summary role="button" class="outline">{{ t("material.new") }}</summary>
+  <form method="post" action="/materials">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid">
+      <label>{{ t("material.code") }}<input name="code" value="{{ form.code or '' }}" required maxlength="64"></label>
+      <label>{{ t("material.name") }}<input name="name" value="{{ form.name or '' }}" required maxlength="200"></label>
+      <label>{{ t("material.unit") }}<input name="unit" value="{{ form.unit or 'pcs' }}" required maxlength="16"></label>
+    </div>
+    <div class="grid">
+      <label>{{ t("material.type") }}
+        <select name="material_type">
+          {% for mt in material_types %}<option value="{{ mt.value }}" {% if (form.material_type or 'finished') == mt.value %}selected{% endif %}>{{ t("material.types." ~ mt.value) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t("material.tracking") }}
+        <select name="tracking">
+          {% for tr in tracking_rules %}<option value="{{ tr.value }}" {% if (form.tracking or 'none') == tr.value %}selected{% endif %}>{{ t("material.tracking_rules." ~ tr.value) }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <button type="submit">{{ t("action.create") }}</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

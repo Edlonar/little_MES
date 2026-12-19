@@ -1,0 +1,169 @@
+{
+  "app": { "name": "Open MES" },
+  "nav": {
+    "work_orders": "Ordres de fabrication",
+    "materials": "Articles",
+    "audit": "Journal d'audit",
+    "users": "Utilisateurs",
+    "account": "Mon compte",
+    "logout": "Déconnexion",
+    "language": "Langue"
+  },
+  "action": {
+    "save": "Enregistrer",
+    "create": "Créer",
+    "edit": "Modifier",
+    "filter": "Filtrer"
+  },
+  "login": {
+    "title": "Connexion",
+    "username": "Identifiant",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "invalid": "Identifiant ou mot de passe incorrect, ou compte verrouillé."
+  },
+  "account": { "title": "Mon compte" },
+  "password": {
+    "change": "Changer mon mot de passe",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "confirm": "Confirmer le nouveau mot de passe",
+    "changed": "Votre mot de passe a été changé.",
+    "mismatch": "Les deux nouveaux mots de passe ne correspondent pas.",
+    "current_invalid": "Le mot de passe actuel est incorrect.",
+    "must_differ": "Le nouveau mot de passe doit être différent de l'actuel.",
+    "must_change": "Choisissez un nouveau mot de passe avant de continuer.",
+    "too_short": "Le mot de passe doit contenir au moins {min_length} caractères.",
+    "needs_mix": "Le mot de passe doit mélanger lettres et chiffres ou symboles.",
+    "reset": "Réinitialiser le mot de passe",
+    "reset_help": "L'utilisateur devra choisir un nouveau mot de passe à sa prochaine connexion.",
+    "reset_done": "Le mot de passe a été réinitialisé."
+  },
+  "role": {
+    "operator": "Opérateur",
+    "team_lead": "Chef d'équipe",
+    "admin": "Administrateur"
+  },
+  "user": {
+    "new": "Nouvel utilisateur",
+    "username": "Identifiant",
+    "full_name": "Nom complet",
+    "role": "Rôle",
+    "state": "État",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "locked": "Verrouillé",
+    "initial_password": "Mot de passe initial",
+    "username_required": "L'identifiant est obligatoire.",
+    "username_taken": "L'identifiant {username} est déjà utilisé.",
+    "cannot_demote_self": "Vous ne pouvez pas désactiver votre propre compte ni retirer votre propre rôle d'administrateur."
+  },
+  "material": {
+    "new": "Nouvel article",
+    "code": "Code",
+    "name": "Libellé",
+    "unit": "Unité",
+    "type": "Type",
+    "tracking": "Traçabilité",
+    "none": "Aucun article pour l'instant.",
+    "code_taken": "Le code {code} est déjà utilisé.",
+    "types": {
+      "raw": "Matière première",
+      "semi_finished": "Semi-fini",
+      "finished": "Produit fini"
+    },
+    "tracking_rules": {
+      "none": "Aucune",
+      "lot": "Par lot",
+      "serial": "Par numéro de série"
+    }
+  },
+  "work_order": {
+    "new": "Nouvel OF",
+    "title": "OF {number}",
+    "number": "Numéro",
+    "number_auto": "Généré automatiquement si vide",
+    "material": "Article",
+    "quantity": "Quantité",
+    "priority": "Priorité",
+    "planned_start": "Début prévu",
+    "planned_end": "Fin prévue",
+    "actual_start": "Début réel",
+    "actual_end": "Fin réelle",
+    "notes": "Remarques",
+    "origin": "Origine",
+    "status_label": "Statut",
+    "filter_status": "Statut",
+    "all_statuses": "Tous les statuts",
+    "none": "Aucun ordre de fabrication.",
+    "no_material": "Créez un article avant de créer des ordres de fabrication.",
+    "history": "Voir l'historique de cet OF",
+    "reason": "Motif",
+    "reason_required": "Un motif est obligatoire pour cette action.",
+    "material_invalid": "Article inconnu ou inactif.",
+    "number_taken": "Le numéro {number} est déjà utilisé.",
+    "transition_not_allowed": "Cette action n'est pas possible dans le statut actuel.",
+    "count": { "one": "{n} ordre de fabrication", "other": "{n} ordres de fabrication" },
+    "status": {
+      "created": "Créé",
+      "planned": "Planifié",
+      "released": "Lancé",
+      "in_progress": "En cours",
+      "suspended": "Suspendu",
+      "completed": "Terminé",
+      "closed": "Clôturé",
+      "cancelled": "Annulé"
+    },
+    "actions": {
+      "plan": "Planifier",
+      "release": "Lancer",
+      "start": "Démarrer",
+      "suspend": "Suspendre",
+      "resume": "Reprendre",
+      "complete": "Terminer",
+      "close": "Clôturer",
+      "cancel": "Annuler l'OF"
+    },
+    "origins": {
+      "manual": "Manuelle",
+      "erp": "ERP"
+    }
+  },
+  "audit": {
+    "when": "Date",
+    "user": "Utilisateur",
+    "entity": "Objet",
+    "action": "Action",
+    "changes": "Modifications",
+    "reason": "Motif",
+    "from": "Du",
+    "to": "Au",
+    "none": "Aucune entrée.",
+    "export_csv": "Exporter en CSV",
+    "entities": {
+      "user": "Utilisateur",
+      "material": "Article",
+      "work_order": "Ordre de fabrication"
+    },
+    "actions": {
+      "create": "Création",
+      "update": "Modification",
+      "status_change": "Changement de statut",
+      "login": "Connexion",
+      "login_failed": "Échec de connexion",
+      "locked": "Compte verrouillé",
+      "password_change": "Mot de passe changé",
+      "password_reset": "Mot de passe réinitialisé"
+    }
+  },
+  "error": {
+    "title": "Une erreur est survenue",
+    "back_home": "Retour à l'accueil",
+    "forbidden": "Vous n'avez pas le droit de faire cela.",
+    "not_found": "Cet élément n'existe pas.",
+    "not_authenticated": "Veuillez vous connecter.",
+    "csrf": "Votre session a expiré. Rechargez la page et réessayez.",
+    "invalid_input": "Certains champs sont invalides.",
+    "site_required": "Aucun site n'est configuré."
+  }
+}

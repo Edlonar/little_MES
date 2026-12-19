@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ t("nav.work_orders") }}{% endblock %}
+{% block content %}
+<hgroup class="page-head">
+  <h1>{{ t("nav.work_orders") }}</h1>
+  {% if can(Permission.MANAGE_WORK_ORDERS) %}<a href="/work-orders/new" role="button">{{ t("work_order.new") }}</a>{% endif %}
+</hgroup>
+<form hx-get="/work-orders" hx-target="#wo-rows" hx-trigger="change" hx-push-url="true">
+  <label>{{ t("work_order.filter_status") }}
+    <select name="status">
+      <option value="">{{ t("work_order.all_statuses") }}</option>
+      {% for s in statuses %}<option value="{{ s.value }}" {% if selected == s.value %}selected{% endif %}>{{ t("work_order.status." ~ s.value) }}</option>{% endfor %}
+    </select>
+  </label>
+</form>
+<table>
+  <thead><tr>
+    <th>{{ t("work_order.number") }}</th><th>{{ t("work_order.material") }}</th>
+    <th class="num">{{ t("work_order.quantity") }}</th><th>{{ t("work_order.status_label") }}</th>
+    <th class="num">{{ t("work_order.priority") }}</th><th>{{ t("work_order.planned_start") }}</th>
+  </tr></thead>
+  <tbody id="wo-rows">{% include "work_orders/_rows.html" %}</tbody>
+</table>
+{% endblock %}

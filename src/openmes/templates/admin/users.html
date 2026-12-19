@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ t("nav.users") }}{% endblock %}
+{% block content %}
+<h1>{{ t("nav.users") }}</h1>
+{% include "partials/messages.html" %}
+<table>
+  <thead><tr>
+    <th>{{ t("user.username") }}</th><th>{{ t("user.full_name") }}</th>
+    <th>{{ t("user.role") }}</th><th>{{ t("user.state") }}</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.username }}</td>
+      <td>{{ u.full_name }}</td>
+      <td>{{ t("role." ~ u.role) }}</td>
+      <td>{% if not u.is_active %}{{ t("user.inactive") }}{% elif u.locked_until %}{{ t("user.locked") }}{% else %}{{ t("user.active") }}{% endif %}</td>
+      <td><a href="/admin/users/{{ u.id }}">{{ t("action.edit") }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% set form = form or {} %}
+<details {% if error %}open{% endif %}>
+  <summary role="button" class="outline">{{ t("user.new") }}</summary>
+  <form method="post" action="/admin/users">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid">
+      <label>{{ t("user.username") }}<input name="username" value="{{ form.username or '' }}" required></label>
+      <label>{{ t("user.full_name") }}<input name="full_name" value="{{ form.full_name or '' }}"></label>
+    </div>
+    <div class="grid">
+      <label>{{ t("user.role") }}
+        <select name="role">
+          {% for r in roles %}<option value="{{ r.value }}" {% if form.role == r.value %}selected{% endif %}>{{ t("role." ~ r.value) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t("user.initial_password") }}<input type="password" name="password" autocomplete="new-password" required></label>
+    </div>
+    <button type="submit">{{ t("action.create") }}</button>
+  </form>
+</details>
+{% endblock %}

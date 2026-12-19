@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ t("work_order.new") }}{% endblock %}
+{% block content %}
+<p><a href="/work-orders">← {{ t("nav.work_orders") }}</a></p>
+<h1>{{ t("work_order.new") }}</h1>
+{% include "partials/messages.html" %}
+{% if not materials %}
+<p class="flash warning">{{ t("work_order.no_material") }} <a href="/materials">{{ t("nav.materials") }}</a></p>
+{% else %}
+<form method="post" action="/work-orders">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="grid">
+    <label>{{ t("work_order.number") }}
+      <input name="number" value="{{ form.number or '' }}" maxlength="64" placeholder="{{ t('work_order.number_auto') }}">
+    </label>
+    <label>{{ t("work_order.material") }}
+      <select name="material_id" required>
+        {% for m in materials %}<option value="{{ m.id }}" {% if form.material_id == m.id|string %}selected{% endif %}>{{ m.code }} · {{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="grid">
+    <label>{{ t("work_order.quantity") }}<input name="quantity" inputmode="decimal" value="{{ form.quantity or '' }}" required></label>
+    <label>{{ t("work_order.priority") }}<input type="number" name="priority" min="0" max="1000" value="{{ form.priority or 0 }}"></label>
+  </div>
+  <div class="grid">
+    <label>{{ t("work_order.planned_start") }}<input type="datetime-local" name="planned_start" value="{{ form.planned_start or '' }}"></label>
+    <label>{{ t("work_order.planned_end") }}<input type="datetime-local" name="planned_end" value="{{ form.planned_end or '' }}"></label>
+  </div>
+  <label>{{ t("work_order.notes") }}<textarea name="notes" rows="3">{{ form.notes or '' }}</textarea></label>
+  <button type="submit">{{ t("action.create") }}</button>
+</form>
+{% endif %}
+{% endblock %}

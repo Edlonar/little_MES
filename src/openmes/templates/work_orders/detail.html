@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ wo.number }}{% endblock %}
+{% block content %}
+<p><a href="/work-orders">← {{ t("nav.work_orders") }}</a></p>
+<h1>{{ t("work_order.title", number=wo.number) }}</h1>
+<div class="grid">
+  <article>
+    <dl>
+      <dt>{{ t("work_order.material") }}</dt><dd>{{ wo.material.code }} · {{ wo.material.name }}</dd>
+      <dt>{{ t("work_order.quantity") }}</dt><dd>{{ fmt_num(wo.quantity) }} {{ wo.material.unit }}</dd>
+      <dt>{{ t("work_order.priority") }}</dt><dd>{{ wo.priority }}</dd>
+      <dt>{{ t("work_order.origin") }}</dt><dd>{{ t("work_order.origins." ~ wo.origin) }}{% if wo.erp_reference %} ({{ wo.erp_reference }}){% endif %}</dd>
+      <dt>{{ t("work_order.planned_start") }}</dt><dd>{{ fmt_dt(wo.planned_start) or "—" }}</dd>
+      <dt>{{ t("work_order.planned_end") }}</dt><dd>{{ fmt_dt(wo.planned_end) or "—" }}</dd>
+      {% if wo.notes %}<dt>{{ t("work_order.notes") }}</dt><dd>{{ wo.notes }}</dd>{% endif %}
+    </dl>
+  </article>
+  {% include "work_orders/_status.html" %}
+</div>
+{% if can(Permission.VIEW_AUDIT) %}
+<p><a href="/audit?entity_type=work_order&entity_id={{ wo.id }}">{{ t("work_order.history") }}</a></p>
+{% endif %}
+{% endblock %}
