@@ -45,33 +45,50 @@ class MaterialDefinition(UUIDPrimaryKey, Timestamps, Base):
         }
 
 
-class RoutingStatus(StrEnum):
+class DefinitionStatus(StrEnum):
+    """Lifecycle of a routing version and of a BOM version."""
+
     DRAFT = "draft"
     VALIDATED = "validated"
     OBSOLETE = "obsolete"
 
 
-class Routing(UUIDPrimaryKey, Timestamps, Base):
-    """One version of how a material is made: its operations and its bill of materials.
+# Kept for readability where only routings are concerned.
+RoutingStatus = DefinitionStatus
 
-    The routing and the BOM are versioned together, as one product definition
-    (EF-REF-03). Only a draft can be changed. Validating a draft makes the previously
-    validated version obsolete, so a material has at most one validated version;
-    released work orders keep the version they were released with (US-ADM-03).
+
+class VersionedDefinition(UUIDPrimaryKey, Timestamps):
+    """A version of a material's routing or BOM (EF-REF-03).
+
+    Routings and BOMs have their own version numbers. Only a draft can be changed.
+    Validating a draft makes the previously validated version obsolete, so a material
+    has at most one validated routing and one validated BOM; work orders keep the
+    versions they were released with (US-ADM-03).
     """
-
-    __tablename__ = "routing"
-    __table_args__ = (UniqueConstraint("material_id", "version"),)
 
     site_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("site.id"), index=True)
     material_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("material_definition.id"), index=True)
     version: Mapped[int]
-    status: Mapped[str] = mapped_column(String(16), default=RoutingStatus.DRAFT.value)
+    status: Mapped[str] = mapped_column(String(16), default=DefinitionStatus.DRAFT.value)
     notes: Mapped[str] = mapped_column(Text, default="")
     validated_at: Mapped[datetime | None] = mapped_column(default=None)
     validated_by_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("user_account.id"), default=None
     )
+
+    @property
+    def is_editable(self) -> bool:
+        return self.status == DefinitionStatus.DRAFT.value
+
+    def audit_snapshot(self) -> dict[str, object]:
+        raise NotImplementedError
+
+
+class Routing(VersionedDefinition, Base):
+    """One version of how a material is made: its operations."""
+
+    __tablename__ = "routing"
+    __table_args__ = (UniqueConstraint("material_id", "version"),)
 
     material: Mapped[MaterialDefinition] = relationship(lazy="joined")
     operations: Mapped[list["RoutingOperation"]] = relationship(
@@ -79,15 +96,6 @@ class Routing(UUIDPrimaryKey, Timestamps, Base):
         order_by="RoutingOperation.sequence",
         cascade="all, delete-orphan",
     )
-    bom_lines: Mapped[list["BomLine"]] = relationship(
-        back_populates="routing",
-        order_by="BomLine.position",
-        cascade="all, delete-orphan",
-    )
-
-    @property
-    def is_editable(self) -> bool:
-        return self.status == RoutingStatus.DRAFT.value
 
     def audit_snapshot(self) -> dict[str, object]:
         return {
@@ -95,7 +103,6 @@ class Routing(UUIDPrimaryKey, Timestamps, Base):
             "version": self.version,
             "status": self.status,
             "operations": [op.summary() for op in self.operations],
-            "bom": [line.summary() for line in self.bom_lines],
         }
 
 
@@ -132,30 +139,49 @@ class RoutingOperation(UUIDPrimaryKey, Base):
         }
 
 
+class Bom(VersionedDefinition, Base):
+    """One version of a material's bill of materials."""
+
+    __tablename__ = "bom"
+    __table_args__ = (UniqueConstraint("material_id", "version"),)
+
+    material: Mapped[MaterialDefinition] = relationship(lazy="joined")
+    lines: Mapped[list["BomLine"]] = relationship(
+        back_populates="bom",
+        order_by="BomLine.position",
+        cascade="all, delete-orphan",
+    )
+
+    def audit_snapshot(self) -> dict[str, object]:
+        return {
+            "material": self.material.code if self.material else str(self.material_id),
+            "version": self.version,
+            "status": self.status,
+            "lines": [line.summary() for line in self.lines],
+        }
+
+
 class BomLine(UUIDPrimaryKey, Base):
-    """A component of a routing version's bill of materials, per unit of the parent."""
+    """A component of a BOM version, per unit of the parent material."""
 
     __tablename__ = "bom_line"
-    __table_args__ = (UniqueConstraint("routing_id", "component_id"),)
+    __table_args__ = (UniqueConstraint("bom_id", "component_id"),)
 
-    routing_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("routing.id", ondelete="CASCADE"), index=True
-    )
+    bom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("bom.id", ondelete="CASCADE"), index=True)
     position: Mapped[int] = mapped_column(default=0)
     component_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("material_definition.id"))
     quantity: Mapped[Decimal] = mapped_column(Numeric(18, 6))
-    # Operation at which the component is consumed (optional).
-    operation_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("routing_operation.id", ondelete="SET NULL"), default=None
-    )
+    # Sequence of the routing operation where the component is consumed (optional).
+    # BOM and routing are versioned separately, so it is matched against the routing
+    # version frozen on the work order when the order is released.
+    operation_sequence: Mapped[int | None] = mapped_column(default=None)
 
-    routing: Mapped[Routing] = relationship(back_populates="bom_lines")
+    bom: Mapped[Bom] = relationship(back_populates="lines")
     component: Mapped[MaterialDefinition] = relationship(lazy="joined")
-    operation: Mapped[RoutingOperation | None] = relationship(lazy="joined")
 
     def summary(self) -> dict[str, object]:
         return {
             "component": self.component.code if self.component else str(self.component_id),
             "quantity": str(self.quantity),
-            "operation": self.operation.sequence if self.operation else None,
+            "operation_sequence": self.operation_sequence,
         }

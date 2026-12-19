@@ -23,13 +23,13 @@
 
 {% block content %}
 {% include "referential/_tabs.html" %}
-{% set manage = can(Permission.MANAGE_MASTER_DATA) %}
+
 <p><a href="/materials">← {{ t("referential.tabs.materials") }}</a></p>
 <article>
   <header class="page-head">
     <strong>{{ material.code }} · {{ material.name }}
       {% if not material.is_active %}<span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}</strong>
-    {% if manage %}
+    {% if can(Permission.MANAGE_MASTER_DATA) %}
     <form method="post" action="/materials/{{ material.id }}/{{ 'archive' if material.is_active else 'restore' }}" class="inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button type="submit" class="secondary outline small">{{ t("action.archive") if material.is_active else t("action.restore") }}</button>
@@ -37,7 +37,7 @@
     {% endif %}
   </header>
   <p>{{ t("material.types." ~ material.material_type) }} · {{ t("material.unit") }} {{ material.unit }} · {{ t("material.tracking") }} : {{ t("material.tracking_rules." ~ material.tracking) }}</p>
-  {% if manage %}
+  {% if can(Permission.MANAGE_MASTER_DATA) %}
   <details class="inline-edit"><summary>{{ t("action.edit") }}</summary>
     <form method="post" action="/materials/{{ material.id }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -57,38 +57,68 @@
   {% endif %}
 </article>
 
-<section>
+{% macro versions_nav(kind, docs, current) %}
   <hgroup class="page-head">
-    <h2>{{ t("routing.title") }}</h2>
-    {% if manage and not has_draft and material.is_active %}
-    <form method="post" action="/materials/{{ material.id }}/versions" class="inline">
+    <h2>{{ t(kind ~ ".title") }}</h2>
+    {% if can(Permission.MANAGE_MASTER_DATA) and material.is_active and not (docs|selectattr("status", "equalto", "draft")|list) %}
+    <form method="post" action="/materials/{{ material.id }}/{{ kind }}s/new" class="inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button type="submit">{{ t("routing.new_version") }}</button>
     </form>
     {% endif %}
   </hgroup>
-  {% if routings %}
+  {% if docs %}
   <nav class="versions" aria-label="{{ t('routing.versions') }}"><ul>
-    {% for r in routings %}
-    <li><a href="/materials/{{ material.id }}?version={{ r.version }}" {% if routing and r.id == routing.id %}aria-current="page"{% endif %}>v{{ r.version }} <span class="status status-routing-{{ r.status }}">{{ t("routing.status." ~ r.status) }}</span></a></li>
+    {% for d in docs %}
+    <li><a href="/materials/{{ material.id }}?{{ kind }}={{ d.version }}#{{ kind }}" {% if current and d.id == current.id %}aria-current="page"{% endif %}>v{{ d.version }} <span class="status status-routing-{{ d.status }}">{{ t("routing.status." ~ d.status) }}</span></a></li>
     {% endfor %}
   </ul></nav>
   {% else %}
-  <p>{{ t("routing.none") }}</p>
+  <p>{{ t(kind ~ ".none") }}</p>
   {% endif %}
-
-  {% if routing %}
-  {% set editable = manage and routing.is_editable %}
+  {% if current %}
   <p>
-    <strong>v{{ routing.version }}</strong> · {{ t("routing.status." ~ routing.status) }}
-    {% if routing.validated_at %} · {{ t("routing.validated_on", date=fmt_dt(routing.validated_at)) }}{% endif %}
+    <strong>v{{ current.version }}</strong> · {{ t("routing.status." ~ current.status) }}
+    {% if current.validated_at %} · {{ t("routing.validated_on", date=fmt_dt(current.validated_at)) }}{% endif %}
   </p>
-  {% if routing.status == "validated" %}<p class="flash success">{{ t("routing.locked_help") }}</p>{% endif %}
-  {% if routing.is_editable and validation_errors %}
-  <div class="flash warning"><p>{{ t("routing.cannot_validate_yet") }}</p><ul>{% for key in validation_errors %}<li>{{ t(key) }}</li>{% endfor %}</ul></div>
+  {% if current.status == "validated" %}<p class="flash success">{{ t("routing.locked_help") }}</p>{% endif %}
   {% endif %}
+{% endmacro %}
 
-  <h3>{{ t("routing.operations") }}</h3>
+{% macro version_actions(kind, current, errors) %}
+  {% if can(Permission.MANAGE_MASTER_DATA) and current %}
+  <div class="actions">
+    {% if current.is_editable %}
+    <form method="post" action="/{{ kind }}s/{{ current.id }}/validate" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" {% if errors %}disabled{% endif %}>{{ t("routing.validate", version=current.version) }}</button>
+    </form>
+    <form method="post" action="/{{ kind }}s/{{ current.id }}/delete" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="secondary outline">{{ t("routing.delete_draft") }}</button>
+    </form>
+    <p><small>{{ t("routing.validate_help") }}</small></p>
+    {% elif current.status == "validated" %}
+    <form method="post" action="/{{ kind }}s/{{ current.id }}/obsolete" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="secondary outline">{{ t("routing.make_obsolete") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro blocking(errors) %}
+  {% if errors %}
+  <div class="flash warning"><p>{{ t("routing.cannot_validate_yet") }}</p><ul>{% for key in errors %}<li>{{ t(key) }}</li>{% endfor %}</ul></div>
+  {% endif %}
+{% endmacro %}
+
+<section id="routing">
+  {{ versions_nav("routing", routings, routing) }}
+  {% if routing %}
+  {% set editable = can(Permission.MANAGE_MASTER_DATA) and routing.is_editable %}
+  {{ blocking(routing_errors) }}
   <table>
     <thead><tr>
       <th class="num">{{ t("routing.sequence") }}</th><th>{{ t("routing.operation") }}</th><th>{{ t("routing.work_unit") }}</th>
@@ -136,21 +166,28 @@
     {% endif %}
   </details>
   {% endif %}
+  {{ version_actions("routing", routing, routing_errors) }}
+  {% endif %}
+</section>
 
-  <h3>{{ t("routing.bom", version=routing.version) }}</h3>
+<section id="bom">
+  {{ versions_nav("bom", boms, bom) }}
+  {% if bom %}
+  {% set editable = can(Permission.MANAGE_MASTER_DATA) and bom.is_editable %}
+  {{ blocking(bom_errors) }}
   <table>
     <thead><tr>
       <th>{{ t("routing.component") }}</th><th class="num">{{ t("routing.quantity_per_unit", unit=material.unit) }}</th>
       <th>{{ t("material.unit") }}</th><th>{{ t("routing.consumed_at") }}</th>{% if editable %}<th></th>{% endif %}
     </tr></thead>
     <tbody>
-    {% for line in routing.bom_lines %}
+    {% for line in bom.lines %}
       <tr>
         <td>{{ line.component.code }} · {{ line.component.name }}</td><td class="num">{{ fmt_num(line.quantity) }}</td>
         <td>{{ line.component.unit }}</td>
-        <td>{% if line.operation %}{{ line.operation.sequence }} {{ line.operation.name }}{% else %}—{% endif %}</td>
+        <td>{% if line.operation_sequence %}{{ line.operation_sequence }} {{ operation_names.get(line.operation_sequence, "") }}{% else %}—{% endif %}</td>
         {% if editable %}
-        <td><form method="post" action="/routings/{{ routing.id }}/bom/{{ line.id }}/delete" class="inline">
+        <td><form method="post" action="/boms/{{ bom.id }}/lines/{{ line.id }}/delete" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button type="submit" class="secondary outline small">{{ t("action.delete") }}</button>
         </form></td>
@@ -161,10 +198,11 @@
     {% endfor %}
     </tbody>
   </table>
+  <p><small>{{ t("bom.sequence_help") }}</small></p>
   {% if editable %}
   <details>
     <summary role="button" class="outline">{{ t("routing.add_component") }}</summary>
-    <form method="post" action="/routings/{{ routing.id }}/bom">
+    <form method="post" action="/boms/{{ bom.id }}/lines">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="grid">
         <label>{{ t("routing.component") }}
@@ -172,34 +210,15 @@
         </label>
         <label>{{ t("routing.quantity_per_unit", unit=material.unit) }}<input name="quantity" inputmode="decimal" required></label>
         <label>{{ t("routing.consumed_at") }}
-          <select name="operation_sequence"><option value="">—</option>{% for op in routing.operations %}<option value="{{ op.sequence }}">{{ op.sequence }} {{ op.name }}</option>{% endfor %}</select>
+          <input name="operation_sequence" type="number" min="1" max="99999" list="op-sequences">
+          <datalist id="op-sequences">{% for seq, name in operation_names.items() %}<option value="{{ seq }}">{{ name }}</option>{% endfor %}</datalist>
         </label>
       </div>
       <button type="submit">{{ t("action.create") }}</button>
     </form>
   </details>
   {% endif %}
-
-  {% if manage %}
-  <div class="actions">
-    {% if routing.is_editable %}
-    <form method="post" action="/routings/{{ routing.id }}/validate" class="inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" {% if validation_errors %}disabled{% endif %}>{{ t("routing.validate", version=routing.version) }}</button>
-    </form>
-    <form method="post" action="/routings/{{ routing.id }}/delete" class="inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="secondary outline">{{ t("routing.delete_draft") }}</button>
-    </form>
-    <p><small>{{ t("routing.validate_help") }}</small></p>
-    {% elif routing.status == "validated" %}
-    <form method="post" action="/routings/{{ routing.id }}/obsolete" class="inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="secondary outline">{{ t("routing.make_obsolete") }}</button>
-    </form>
-    {% endif %}
-  </div>
-  {% endif %}
+  {{ version_actions("bom", bom, bom_errors) }}
   {% endif %}
 </section>
 {% endblock %}

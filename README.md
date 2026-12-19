@@ -24,10 +24,12 @@ medium plants. It runs **on-premise**, is written in **Python**, and is released
 - **Plant model** (ISA-95): site › areas › lines › stations › equipment. Codes are unique within
   their parent; elements are archived, never deleted. Each line has an execution model
   (discrete in the MVP). Weekly **shift calendar** per site, giving the OEE opening time.
-- **Materials** with unit, type and tracking rule (none, lot, serial), and **versioned routings
-  with their bill of materials**: operations with station, standard and setup time, expected
-  parameters; components consumed at an operation. A version goes draft → validated → obsolete;
-  only a draft can be changed and "New version" copies the current one.
+- **Materials** with unit, type and tracking rule (none, lot, serial), **versioned routings**
+  (operations with station, standard and setup time, expected parameters) and **versioned bills
+  of materials** (components, quantity, consuming operation), each with its own version
+  numbers. A version goes draft → validated → obsolete; only a draft can be changed and "New
+  version" copies the current one. Work orders can only be made for materials with a validated
+  routing.
 - **Downtime and scrap reasons**: category › reason tree, planned / unplanned on the category,
   reasons offered on chosen stations, tablet display order, archiving instead of deleting.
 - **CSV import** of materials and work orders, **all or nothing**: a preview lists every line

@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from openmes.materials.models import MaterialType, RoutingStatus, TrackingRule
+from openmes.materials.models import DefinitionStatus, MaterialType, TrackingRule
 
 
 class MaterialCreate(BaseModel):
@@ -83,7 +83,9 @@ class OperationData(BaseModel):
 class BomLineData(BaseModel):
     component_id: uuid.UUID
     quantity: Decimal = Field(gt=0, max_digits=18, decimal_places=6)
-    operation_sequence: int | None = Field(default=None, description="Consumed at this operation")
+    operation_sequence: int | None = Field(
+        default=None, ge=1, le=99999, description="Sequence of the consuming operation"
+    )
 
 
 class OperationRead(BaseModel):
@@ -105,17 +107,23 @@ class BomLineRead(BaseModel):
     id: uuid.UUID
     component: MaterialRead
     quantity: Decimal
-    operation_id: uuid.UUID | None
+    operation_sequence: int | None
 
 
-class RoutingRead(BaseModel):
+class DefinitionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     material_id: uuid.UUID
     version: int
-    status: RoutingStatus
+    status: DefinitionStatus
     notes: str
     validated_at: datetime | None
+
+
+class RoutingRead(DefinitionRead):
     operations: list[OperationRead]
-    bom_lines: list[BomLineRead]
+
+
+class BomRead(DefinitionRead):
+    lines: list[BomLineRead]

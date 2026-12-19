@@ -1,6 +1,7 @@
 """Materials, routings and BOMs pages (M-12, "Materials and routings" tab)."""
 
 import uuid
+from collections.abc import Sequence
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form
@@ -9,7 +10,14 @@ from pydantic import ValidationError
 
 from openmes.core.errors import ServiceError
 from openmes.materials import service
-from openmes.materials.models import MaterialType, RoutingStatus, TrackingRule
+from openmes.materials.models import (
+    Bom,
+    DefinitionStatus,
+    MaterialType,
+    Routing,
+    TrackingRule,
+    VersionedDefinition,
+)
 from openmes.materials.schemas import (
     BomLineData,
     MaterialCreate,
@@ -77,22 +85,40 @@ def create_material(
     return RedirectResponse(f"/materials/{material.id}", status_code=303)
 
 
+def _pick[D: VersionedDefinition](versions: Sequence[D], wanted: int | None) -> D | None:
+    """The asked version, else the draft being prepared, else the validated one, else the latest."""
+    if wanted is not None:
+        found = next((v for v in versions if v.version == wanted), None)
+        if found is not None:
+            return found
+    for status in (DefinitionStatus.DRAFT, DefinitionStatus.VALIDATED):
+        found = next((v for v in versions if v.status == status.value), None)
+        if found is not None:
+            return found
+    return versions[0] if versions else None
+
+
 @router.get("/materials/{material_id}", response_class=HTMLResponse)
 def material_page(
-    material_id: uuid.UUID, version: int | None = None, ctx: RequestContext = Depends(get_context)
+    material_id: uuid.UUID,
+    routing: int | None = None,
+    bom: int | None = None,
+    ctx: RequestContext = Depends(get_context),
 ) -> Response:
     material = service.get_material(ctx.db, ctx.audit, material_id)
     routings = service.list_routings(ctx.db, ctx.audit, material)
-    selected = None
-    if version is not None:
-        selected = next((r for r in routings if r.version == version), None)
-    if selected is None:
-        # Default: the draft being prepared, else the validated version, else the latest.
-        selected = next((r for r in routings if r.status == RoutingStatus.DRAFT.value), None)
-        selected = selected or next(
-            (r for r in routings if r.status == RoutingStatus.VALIDATED.value), None
-        )
-        selected = selected or (routings[0] if routings else None)
+    boms = service.list_boms(ctx.db, ctx.audit, material)
+    selected_routing = _pick(routings, routing)
+    selected_bom = _pick(boms, bom)
+    # Name of the consuming operations, taken from the validated routing (else the shown one).
+    reference = service.validated_routing(ctx.db, material.id) or selected_routing
+    operation_names = {op.sequence: op.name for op in reference.operations} if reference else {}
+
+    def errors(doc: Routing | Bom | None) -> list[str]:
+        if doc is None or not doc.is_editable:
+            return []
+        return service.validation_errors(ctx.db, doc)
+
     return render(
         ctx.request,
         "materials/detail.html",
@@ -101,11 +127,12 @@ def material_page(
         tab="materials",
         material=material,
         routings=routings,
-        routing=selected,
-        has_draft=any(r.status == RoutingStatus.DRAFT.value for r in routings),
-        validation_errors=service.validation_errors(ctx.db, selected)
-        if selected is not None and selected.is_editable
-        else [],
+        boms=boms,
+        routing=selected_routing,
+        bom=selected_bom,
+        routing_errors=errors(selected_routing),
+        bom_errors=errors(selected_bom),
+        operation_names=operation_names,
         work_units=plant.list_work_units(ctx.db, ctx.audit, usable_only=True),
         components=[
             m
@@ -118,8 +145,13 @@ def material_page(
     )
 
 
-def _material_url(material_id: uuid.UUID, version: int | None = None) -> str:
-    return f"/materials/{material_id}" + (f"?version={version}" if version else "")
+def _material_url(material_id: uuid.UUID, doc: Routing | Bom | None = None) -> str:
+    url = f"/materials/{material_id}"
+    if isinstance(doc, Routing):
+        return f"{url}?routing={doc.version}#routing"
+    if isinstance(doc, Bom):
+        return f"{url}?bom={doc.version}#bom"
+    return url
 
 
 @router.post("/materials/{material_id}")
@@ -159,18 +191,18 @@ def restore_material(material_id: uuid.UUID, ctx: RequestContext = Depends(can_m
     return done(ctx, _material_url(material_id), "message.restored")
 
 
-@router.post("/materials/{material_id}/versions")
-def new_version(material_id: uuid.UUID, ctx: RequestContext = Depends(can_manage)) -> Response:
+@router.post("/materials/{material_id}/{kind}/new")
+def new_version(
+    material_id: uuid.UUID, kind: str, ctx: RequestContext = Depends(can_manage)
+) -> Response:
     material = service.get_material(ctx.db, ctx.audit, material_id)
+    model: type[Routing] | type[Bom] = Bom if kind == "boms" else Routing
     try:
-        draft = service.create_version(ctx.db, ctx.audit, material)
+        draft = service.create_version(ctx.db, ctx.audit, model, material)
     except ServiceError as exc:
         return failed(ctx, _material_url(material_id), exc.key, **exc.params)
     return done(
-        ctx,
-        _material_url(material_id, draft.version),
-        "routing.draft_created",
-        version=draft.version,
+        ctx, _material_url(material_id, draft), "routing.draft_created", version=draft.version
     )
 
 
@@ -207,7 +239,7 @@ def add_operation(
     ctx: RequestContext = Depends(can_manage),
 ) -> Response:
     routing = service.get_routing(ctx.db, ctx.audit, routing_id)
-    back = _material_url(routing.material_id, routing.version)
+    back = _material_url(routing.material_id, routing)
     try:
         data = _operation_data(
             sequence, name, work_unit_id, standard_time, setup_time, parameters, instructions
@@ -234,7 +266,7 @@ def update_operation(
     ctx: RequestContext = Depends(can_manage),
 ) -> Response:
     routing = service.get_routing(ctx.db, ctx.audit, routing_id)
-    back = _material_url(routing.material_id, routing.version)
+    back = _material_url(routing.material_id, routing)
     try:
         data = _operation_data(
             sequence, name, work_unit_id, standard_time, setup_time, parameters, instructions
@@ -252,7 +284,7 @@ def remove_operation(
     routing_id: uuid.UUID, operation_id: uuid.UUID, ctx: RequestContext = Depends(can_manage)
 ) -> Response:
     routing = service.get_routing(ctx.db, ctx.audit, routing_id)
-    back = _material_url(routing.material_id, routing.version)
+    back = _material_url(routing.material_id, routing)
     try:
         service.remove_operation(ctx.db, ctx.audit, routing, operation_id)
     except ServiceError as exc:
@@ -260,23 +292,23 @@ def remove_operation(
     return done(ctx, back, "message.deleted")
 
 
-@router.post("/routings/{routing_id}/bom")
+@router.post("/boms/{bom_id}/lines")
 def add_bom_line(
-    routing_id: uuid.UUID,
+    bom_id: uuid.UUID,
     component_id: Annotated[str, Form()],
     quantity: Annotated[str, Form()],
     operation_sequence: Annotated[str, Form()] = "",
     ctx: RequestContext = Depends(can_manage),
 ) -> Response:
-    routing = service.get_routing(ctx.db, ctx.audit, routing_id)
-    back = _material_url(routing.material_id, routing.version)
+    bom = service.get_bom(ctx.db, ctx.audit, bom_id)
+    back = _material_url(bom.material_id, bom)
     try:
         data = BomLineData(
             component_id=uuid.UUID(component_id),
             quantity=parse_decimal(quantity),
-            operation_sequence=int(operation_sequence) if operation_sequence else None,
+            operation_sequence=int(operation_sequence) if operation_sequence.strip() else None,
         )
-        service.add_bom_line(ctx.db, ctx.audit, routing, data)
+        service.add_bom_line(ctx.db, ctx.audit, bom, data)
     except (ValidationError, ValueError):
         return failed(ctx, back, "error.invalid_input")
     except ServiceError as exc:
@@ -284,37 +316,50 @@ def add_bom_line(
     return done(ctx, back)
 
 
-@router.post("/routings/{routing_id}/bom/{line_id}/delete")
+@router.post("/boms/{bom_id}/lines/{line_id}/delete")
 def remove_bom_line(
-    routing_id: uuid.UUID, line_id: uuid.UUID, ctx: RequestContext = Depends(can_manage)
+    bom_id: uuid.UUID, line_id: uuid.UUID, ctx: RequestContext = Depends(can_manage)
 ) -> Response:
-    routing = service.get_routing(ctx.db, ctx.audit, routing_id)
-    back = _material_url(routing.material_id, routing.version)
+    bom = service.get_bom(ctx.db, ctx.audit, bom_id)
+    back = _material_url(bom.material_id, bom)
     try:
-        service.remove_bom_line(ctx.db, ctx.audit, routing, line_id)
+        service.remove_bom_line(ctx.db, ctx.audit, bom, line_id)
     except ServiceError as exc:
         return failed(ctx, back, exc.key, **exc.params)
     return done(ctx, back, "message.deleted")
 
 
-# Registered last: "{action}" would otherwise catch "operations" and "bom".
-@router.post("/routings/{routing_id}/{action}")
-def routing_action(
-    routing_id: uuid.UUID, action: str, ctx: RequestContext = Depends(can_manage)
+def _version_action(
+    model: type[Routing] | type[Bom], doc_id: uuid.UUID, action: str, ctx: RequestContext
 ) -> Response:
-    routing = service.get_routing(ctx.db, ctx.audit, routing_id)
-    material_id, version = routing.material_id, routing.version
-    back = _material_url(material_id, version)
+    doc = service.get_version(ctx.db, ctx.audit, model, doc_id)
+    material_id, version = doc.material_id, doc.version
+    back = _material_url(material_id, doc)
     try:
         if action == "validate":
-            service.validate(ctx.db, ctx.audit, routing)
+            service.validate(ctx.db, ctx.audit, doc)
         elif action == "obsolete":
-            service.make_obsolete(ctx.db, ctx.audit, routing)
+            service.make_obsolete(ctx.db, ctx.audit, doc)
         elif action == "delete":
-            service.delete_draft(ctx.db, ctx.audit, routing)
+            service.delete_draft(ctx.db, ctx.audit, doc)
             back = _material_url(material_id)
         else:
             return failed(ctx, back, "error.not_found")
     except ServiceError as exc:
         return failed(ctx, back, exc.key, **exc.params)
     return done(ctx, back, f"routing.done.{action}", version=version)
+
+
+# Registered last: "{action}" would otherwise catch "operations" and "lines".
+@router.post("/routings/{routing_id}/{action}")
+def routing_action(
+    routing_id: uuid.UUID, action: str, ctx: RequestContext = Depends(can_manage)
+) -> Response:
+    return _version_action(Routing, routing_id, action, ctx)
+
+
+@router.post("/boms/{bom_id}/{action}")
+def bom_action(
+    bom_id: uuid.UUID, action: str, ctx: RequestContext = Depends(can_manage)
+) -> Response:
+    return _version_action(Bom, bom_id, action, ctx)

@@ -113,7 +113,7 @@
     "filter_status": "Status",
     "all_statuses": "All statuses",
     "none": "No work order.",
-    "no_material": "Create a material before creating work orders.",
+    "no_material": "No material has a validated routing yet: validate a routing first.",
     "history": "View the history of this work order",
     "reason": "Reason",
     "reason_required": "A reason is required for this action.",
@@ -147,7 +147,8 @@
     "origins": {
       "manual": "Manual",
       "erp": "ERP"
-    }
+    },
+    "no_validated_routing": "Only materials with a validated routing can be produced."
   },
   "audit": {
     "when": "When",
@@ -173,7 +174,8 @@
       "routing": "Routing",
       "reason_category": "Reason category",
       "reason": "Reason",
-      "import": "CSV import"
+      "import": "CSV import",
+      "bom": "Bill of materials"
     },
     "actions": {
       "create": "Created",
@@ -288,7 +290,7 @@
     }
   },
   "routing": {
-    "title": "Routing and bill of materials",
+    "title": "Routing",
     "versions": "Versions",
     "new_version": "New version",
     "none": "No routing yet: create a first version.",
@@ -313,7 +315,6 @@
     "instructions": "Instructions",
     "add_operation": "Add an operation",
     "no_work_unit": "Create stations first.",
-    "bom": "Bill of materials (v{version})",
     "component": "Component",
     "quantity_per_unit": "Qty per {unit}",
     "consumed_at": "Consumed at operation",
@@ -441,7 +442,8 @@
         "number": "number",
         "erp_reference": "erp_reference"
       }
-    }
+    },
+    "no_validated_routing": "Material {code} has no validated routing."
   },
   "setup": {
     "title": "First start",
@@ -461,7 +463,7 @@
     "admin_help": "This account manages users, master data and settings.",
     "data_help": "What should the site start with? You can change everything later.",
     "load_defaults": "Load the default downtime and scrap reasons",
-    "load_demo": "Load demo data (a machining line, materials and a validated routing)",
+    "load_demo": "Load demo data (a machining line, materials, a validated routing and BOM)",
     "then": "Then",
     "then_plant": "describe the plant",
     "then_import": "import materials (CSV)",
@@ -477,5 +479,11 @@
     "demo_exists": "Demo data is already there.",
     "done": "Your site is ready.",
     "confirm_password": "Confirm password"
+  },
+  "bom": {
+    "title": "Bill of materials",
+    "none": "No bill of materials yet: create a first version.",
+    "no_line": "The bill of materials has no component.",
+    "sequence_help": "The routing and the bill of materials have their own versions. The consuming operation is a routing sequence number, matched against the routing version frozen on each work order."
   }
 }

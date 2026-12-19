@@ -15,6 +15,7 @@ from openmes.workorders import service
 from openmes.workorders.lifecycle import Action, available_actions
 from openmes.workorders.models import WorkOrder, WorkOrderStatus
 from openmes.workorders.schemas import WorkOrderCreate
+from tests.conftest import make_producible
 
 
 @pytest.fixture
@@ -23,6 +24,7 @@ def material(db: Session, admin: User) -> MaterialDefinition:
         db, AuditContext.for_user(admin), MaterialCreate(code="BRKT-01", name="Bracket")
     )
     db.commit()
+    make_producible(db, admin, m.id)
     return m
 
 
@@ -140,3 +142,19 @@ def test_filter_by_status(db: Session, lead: User, work_order: WorkOrder) -> Non
     ctx = AuditContext.for_user(lead)
     assert service.list_work_orders(db, ctx, WorkOrderStatus.CREATED) == [work_order]
     assert service.list_work_orders(db, ctx, WorkOrderStatus.RELEASED) == []
+
+
+def test_material_without_validated_routing_is_refused(
+    db: Session, admin: User, lead: User
+) -> None:
+    bare = materials.create_material(
+        db, AuditContext.for_user(admin), MaterialCreate(code="BARE", name="No routing")
+    )
+    db.commit()
+    with pytest.raises(ServiceError) as exc:
+        service.create_work_order(
+            db,
+            AuditContext.for_user(lead),
+            WorkOrderCreate(material_id=bare.id, quantity=Decimal(1)),
+        )
+    assert exc.value.key == "work_order.no_validated_routing"

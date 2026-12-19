@@ -113,7 +113,7 @@
     "filter_status": "Statut",
     "all_statuses": "Tous les statuts",
     "none": "Aucun ordre de fabrication.",
-    "no_material": "Créez un article avant de créer des ordres de fabrication.",
+    "no_material": "Aucun article n'a encore de gamme validée : validez d'abord une gamme.",
     "history": "Voir l'historique de cet OF",
     "reason": "Motif",
     "reason_required": "Un motif est obligatoire pour cette action.",
@@ -147,7 +147,8 @@
     "origins": {
       "manual": "Manuelle",
       "erp": "ERP"
-    }
+    },
+    "no_validated_routing": "Seuls les articles ayant une gamme validée peuvent être fabriqués."
   },
   "audit": {
     "when": "Date",
@@ -173,7 +174,8 @@
       "routing": "Gamme",
       "reason_category": "Catégorie de motifs",
       "reason": "Motif",
-      "import": "Import CSV"
+      "import": "Import CSV",
+      "bom": "Nomenclature"
     },
     "actions": {
       "create": "Création",
@@ -288,7 +290,7 @@
     }
   },
   "routing": {
-    "title": "Gamme et nomenclature",
+    "title": "Gamme",
     "versions": "Versions",
     "new_version": "Nouvelle version",
     "none": "Aucune gamme : créez une première version.",
@@ -313,7 +315,6 @@
     "instructions": "Instructions",
     "add_operation": "Ajouter une opération",
     "no_work_unit": "Créez d'abord des postes.",
-    "bom": "Nomenclature (v{version})",
     "component": "Composant",
     "quantity_per_unit": "Qté par {unit}",
     "consumed_at": "Consommé à l'opération",
@@ -441,7 +442,8 @@
         "number": "numero",
         "erp_reference": "ref_erp"
       }
-    }
+    },
+    "no_validated_routing": "L'article {code} n'a pas de gamme validée."
   },
   "setup": {
     "title": "Première installation",
@@ -461,7 +463,7 @@
     "admin_help": "Ce compte gère les utilisateurs, le référentiel et les paramètres.",
     "data_help": "Avec quoi démarrer ? Tout reste modifiable ensuite.",
     "load_defaults": "Charger les motifs d'arrêt et de rebut par défaut",
-    "load_demo": "Charger des données de démo (une ligne d'usinage, des articles et une gamme validée)",
+    "load_demo": "Charger des données de démo (une ligne d'usinage, des articles, une gamme et une nomenclature validées)",
     "then": "Ensuite",
     "then_plant": "décrire l'usine",
     "then_import": "importer des articles (CSV)",
@@ -477,5 +479,11 @@
     "demo_exists": "Les données de démo sont déjà là.",
     "done": "Votre site est prêt.",
     "confirm_password": "Confirmer le mot de passe"
+  },
+  "bom": {
+    "title": "Nomenclature",
+    "none": "Aucune nomenclature : créez une première version.",
+    "no_line": "La nomenclature n'a aucun composant.",
+    "sequence_help": "La gamme et la nomenclature ont chacune leurs versions. L'opération de consommation est un numéro de séquence de la gamme, rapproché de la version de gamme figée sur chaque OF."
   }
 }

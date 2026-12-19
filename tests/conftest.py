@@ -151,3 +151,43 @@ def login(client: TestClient, username: str, password: str = PASSWORD) -> str:
     )
     assert response.status_code == 303, response.text
     return csrf_token(client)
+
+
+def make_producible(db: Session, admin: User, material_id: object) -> None:
+    """Give a material a validated routing, so that work orders can be made for it."""
+    from decimal import Decimal
+
+    from sqlalchemy import select as _select
+
+    from openmes.materials import service as materials
+    from openmes.materials.models import MaterialDefinition, Routing
+    from openmes.materials.schemas import OperationData
+    from openmes.plant import service as plant
+    from openmes.plant.models import Level, WorkUnit
+    from openmes.plant.schemas import NodeCreate
+
+    ctx = AuditContext.for_user(admin)
+    unit = db.scalars(_select(WorkUnit)).first()
+    if unit is None:
+        area = plant.create_node(db, ctx, NodeCreate(level=Level.AREA, code="ZA", name="Area"))
+        line = plant.create_node(
+            db, ctx, NodeCreate(level=Level.WORK_CENTER, parent_id=area.id, code="ZL", name="L")
+        )
+        node = plant.create_node(
+            db, ctx, NodeCreate(level=Level.WORK_UNIT, parent_id=line.id, code="ZP", name="P")
+        )
+        assert isinstance(node, WorkUnit)
+        unit = node
+    import uuid as _uuid
+
+    material = db.get(MaterialDefinition, _uuid.UUID(str(material_id)))
+    assert material is not None
+    routing = materials.create_version(db, ctx, Routing, material)
+    materials.add_operation(
+        db,
+        ctx,
+        routing,
+        OperationData(sequence=10, name="Op", work_unit_id=unit.id, standard_time=Decimal(1)),
+    )
+    materials.validate(db, ctx, routing)
+    db.commit()
