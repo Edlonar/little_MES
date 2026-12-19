@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t("error.title") }}{% endblock %}
+{% block content %}
+<article>
+  <h1>{{ t("error.title") }}</h1>
+  <p>{{ message }}</p>
+  <a href="/">{{ t("error.back_home") }}</a>
+</article>
+{% endblock %}

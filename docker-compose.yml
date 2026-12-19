@@ -1,0 +1,34 @@
+# On-premise deployment for a small site: Open MES + PostgreSQL on one server.
+#   cp .env.example .env   # then set OPENMES_SECRET_KEY and the passwords
+#   docker compose up -d
+#   docker compose exec app openmes create-admin
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: openmes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openmes}
+      POSTGRES_DB: openmes
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openmes"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      OPENMES_DATABASE_URL: postgresql+psycopg://openmes:${POSTGRES_PASSWORD:-openmes}@db:5432/openmes
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

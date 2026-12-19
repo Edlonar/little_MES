@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t("nav.audit") }}{% endblock %}
+{% block content %}
+<hgroup class="page-head">
+  <h1>{{ t("nav.audit") }}</h1>
+  <a href="/audit.csv?{{ query }}" role="button" class="outline">{{ t("audit.export_csv") }}</a>
+</hgroup>
+<form method="get" action="/audit">
+  <div class="grid">
+    <label>{{ t("audit.user") }}<input name="username" value="{{ filters.username }}"></label>
+    <label>{{ t("audit.entity") }}
+      <select name="entity_type">
+        <option value="">—</option>
+        {% for et in ["user", "material", "work_order"] %}<option value="{{ et }}" {% if filters.entity_type == et %}selected{% endif %}>{{ t("audit.entities." ~ et) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ t("audit.from") }}<input type="date" name="start" value="{{ filters.start }}"></label>
+    <label>{{ t("audit.to") }}<input type="date" name="end" value="{{ filters.end }}"></label>
+  </div>
+  {% if filters.entity_id %}<input type="hidden" name="entity_id" value="{{ filters.entity_id }}">{% endif %}
+  <button type="submit">{{ t("action.filter") }}</button>
+</form>
+<table class="striped">
+  <thead><tr>
+    <th>{{ t("audit.when") }}</th><th>{{ t("audit.user") }}</th><th>{{ t("audit.entity") }}</th>
+    <th>{{ t("audit.action") }}</th><th>{{ t("audit.changes") }}</th><th>{{ t("audit.reason") }}</th>
+  </tr></thead>
+  <tbody id="audit-rows">{% include "audit/_rows.html" %}</tbody>
+</table>
+{% endblock %}

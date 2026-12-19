@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t("app.name") }}{% endblock %} · {{ t("app.name") }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/pico-2.1.1.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/openmes.css') }}">
+  <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') }}" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+  <header class="container">
+    <nav>
+      <ul><li><a href="/" class="brand"><strong>{{ t("app.name") }}</strong></a></li></ul>
+      {% if user %}
+      <ul>
+        <li><a href="/work-orders">{{ t("nav.work_orders") }}</a></li>
+        <li><a href="/materials">{{ t("nav.materials") }}</a></li>
+        {% if can(Permission.VIEW_AUDIT) %}<li><a href="/audit">{{ t("nav.audit") }}</a></li>{% endif %}
+        {% if can(Permission.MANAGE_USERS) %}<li><a href="/admin/users">{{ t("nav.users") }}</a></li>{% endif %}
+        <li><a href="/account" title="{{ t('nav.account') }}">{{ user.full_name or user.username }}</a></li>
+        <li>
+          <form method="post" action="/logout" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="secondary outline">{{ t("nav.logout") }}</button>
+          </form>
+        </li>
+      </ul>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container">
+    <form method="post" action="/language" class="inline language-switch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ request.url.path }}">
+      <select name="language" aria-label="{{ t('nav.language') }}" onchange="this.form.submit()">
+        {% for code, name in languages %}
+        <option value="{{ code }}" {% if code == lang %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button type="submit">OK</button></noscript>
+    </form>
+    <small>{{ t("app.name") }} {{ version }} · MIT</small>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<article id="wo-status">
+  <h2><span class="status status-{{ wo.status }}">{{ t("work_order.status." ~ wo.status) }}</span></h2>
+  {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+  <dl>
+    <dt>{{ t("work_order.actual_start") }}</dt><dd>{{ fmt_dt(wo.actual_start) or "—" }}</dd>
+    <dt>{{ t("work_order.actual_end") }}</dt><dd>{{ fmt_dt(wo.actual_end) or "—" }}</dd>
+  </dl>
+  {% for action, reason_required in actions %}
+  <form method="post" action="/work-orders/{{ wo.id }}/transitions"
+        hx-post="/work-orders/{{ wo.id }}/transitions" hx-target="#wo-status" hx-swap="outerHTML">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="{{ action.value }}">
+    {% if reason_required %}
+    <fieldset role="group">
+      <input name="reason" placeholder="{{ t('work_order.reason') }}" aria-label="{{ t('work_order.reason') }}" required>
+      <button type="submit" class="{% if action.value == 'cancel' %}secondary{% endif %}">{{ t("work_order.actions." ~ action.value) }}</button>
+    </fieldset>
+    {% else %}
+    <button type="submit">{{ t("work_order.actions." ~ action.value) }}</button>
+    {% endif %}
+  </form>
+  {% endfor %}
+</article>

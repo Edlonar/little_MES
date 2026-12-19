@@ -1,0 +1,16 @@
+{% for e in entries %}
+<tr>
+  <td>{{ fmt_dt(e.occurred_at) }}</td>
+  <td>{{ e.username or "—" }}</td>
+  <td>{{ t("audit.entities." ~ e.entity_type) }}</td>
+  <td>{{ t("audit.actions." ~ e.action) }}</td>
+  <td class="changes">
+    {% for key, value in (e.after or {}).items() %}
+      <div><code>{{ key }}</code>: {% if e.before and key in e.before %}{{ e.before[key] }} → {% endif %}{{ value }}</div>
+    {% endfor %}
+  </td>
+  <td>{{ e.reason or "" }}</td>
+</tr>
+{% else %}
+<tr><td colspan="6">{{ t("audit.none") }}</td></tr>
+{% endfor %}

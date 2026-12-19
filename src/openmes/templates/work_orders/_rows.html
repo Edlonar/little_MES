@@ -1,0 +1,12 @@
+{% for wo in orders %}
+<tr>
+  <td><a href="/work-orders/{{ wo.id }}">{{ wo.number }}</a></td>
+  <td>{{ wo.material.code }} · {{ wo.material.name }}</td>
+  <td class="num">{{ fmt_num(wo.quantity) }} {{ wo.material.unit }}</td>
+  <td><span class="status status-{{ wo.status }}">{{ t("work_order.status." ~ wo.status) }}</span></td>
+  <td class="num">{{ wo.priority }}</td>
+  <td>{{ fmt_dt(wo.planned_start) }}</td>
+</tr>
+{% else %}
+<tr><td colspan="6">{{ t("work_order.none") }}</td></tr>
+{% endfor %}

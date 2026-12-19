@@ -1,0 +1,21 @@
+/* Open MES: small additions on top of Pico CSS. Large touch targets for shop-floor tablets. */
+:root { --pico-font-size: 100%; }
+header nav .brand { text-decoration: none; }
+form.inline { display: inline; margin: 0; }
+form.inline button, form.inline select { margin: 0; width: auto; }
+footer { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+.narrow { max-width: 28rem; margin-inline: auto; }
+.page-head { display: flex; justify-content: space-between; align-items: center; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.flash { padding: .75rem 1rem; border-radius: var(--pico-border-radius); }
+.flash.error { background: #fde8e8; color: #8a1c1c; }
+.flash.success { background: #e6f6ea; color: #1e5b2e; }
+.flash.warning { background: #fff4d6; color: #6b4e00; }
+.status { padding: .15rem .6rem; border-radius: 1rem; font-size: .9em; background: #e8ecf1; color: #273444; }
+.status-released { background: #e0ecff; color: #173e8a; }
+.status-in_progress { background: #e6f6ea; color: #1e5b2e; }
+.status-suspended { background: #fff4d6; color: #6b4e00; }
+.status-completed, .status-closed { background: #ecebff; color: #3b2e8a; }
+.status-cancelled { background: #fde8e8; color: #8a1c1c; }
+#wo-status form { margin-bottom: .5rem; }
+td.changes { font-size: .85em; }
