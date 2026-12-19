@@ -81,7 +81,9 @@ def test_wizard_creates_site_admin_and_starting_data(client: TestClient, db: Ses
     assert product is not None
     routing = materials.validated_routing(db, product.id)
     assert routing is not None and routing.status == RoutingStatus.VALIDATED
-    assert len(routing.operations) == 4 and len(routing.bom_lines) == 3
+    assert len(routing.operations) == 4
+    bom = materials.validated_bom(db, product.id)
+    assert bom is not None and len(bom.lines) == 3
 
     # Once done, the first steps are closed.
     assert client.get("/setup", follow_redirects=False).status_code == 303

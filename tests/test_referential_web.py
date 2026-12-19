@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from openmes.materials.models import MaterialDefinition, Routing
+from openmes.materials.models import Bom, MaterialDefinition, Routing
 from openmes.plant.models import Area, WorkUnit
 from openmes.reasons.models import Reason, ReasonCategory
 from openmes.users.models import User
@@ -99,7 +99,7 @@ def test_admin_builds_plant_and_routing_from_ui(
     client.post("/materials", data={"code": "J4", "name": "Gasket", "csrf_token": token})
     material = db.scalars(select(MaterialDefinition).where(MaterialDefinition.code == "A12")).one()
     gasket = db.scalars(select(MaterialDefinition).where(MaterialDefinition.code == "J4")).one()
-    page = client.post(f"/materials/{material.id}/versions", data={"csrf_token": token})
+    page = client.post(f"/materials/{material.id}/routings/new", data={"csrf_token": token})
     assert "Draft v1 created." in page.text
     assert "The routing has no operation." in page.text
     routing = db.scalars(select(Routing)).one()
@@ -114,8 +114,16 @@ def test_admin_builds_plant_and_routing_from_ui(
             "csrf_token": token,
         },
     )
+    page = client.post(f"/routings/{routing.id}/validate", data={"csrf_token": token})
+    assert "Version 1 validated." in page.text
+    assert "length = 120 mm" in page.text
+    assert "can no longer be changed" in page.text
+    # The BOM has its own versions.
+    page = client.post(f"/materials/{material.id}/boms/new", data={"csrf_token": token})
+    assert "The bill of materials has no component." in page.text
+    bom = db.scalars(select(Bom)).one()
     client.post(
-        f"/routings/{routing.id}/bom",
+        f"/boms/{bom.id}/lines",
         data={
             "component_id": str(gasket.id),
             "quantity": "1",
@@ -123,10 +131,13 @@ def test_admin_builds_plant_and_routing_from_ui(
             "csrf_token": token,
         },
     )
-    page = client.post(f"/routings/{routing.id}/validate", data={"csrf_token": token})
+    page = client.post(f"/boms/{bom.id}/validate", data={"csrf_token": token})
     assert "Version 1 validated." in page.text
-    assert "length = 120 mm" in page.text and "J4 · Gasket" in page.text
-    assert "can no longer be changed" in page.text
+    assert "J4 · Gasket" in page.text and "10 Cutting" in page.text
+    page = client.post(f"/materials/{material.id}/boms/new", data={"csrf_token": token})
+    assert "Draft v2 created." in page.text
+    db.refresh(routing)
+    assert db.scalars(select(Bom).where(Bom.version == 2)).one().lines[0].component_id == gasket.id
     db.refresh(routing)
     assert routing.status == "validated"
     locked = client.post(
@@ -302,6 +313,15 @@ def test_master_data_api(client: TestClient, db: Session, admin: User) -> None:
     assert routing["operations"][0]["parameters"] == [{"name": "length", "value": "120 mm"}]
     validated = client.post(f"/api/v1/routings/{routing['id']}/validate", headers=h)
     assert validated.json()["status"] == "validated"
+    gasket = client.post("/api/v1/materials", json={"code": "J4", "name": "Gasket"}, headers=h)
+    bom = client.post(f"/api/v1/materials/{material['id']}/boms", headers=h).json()
+    bom = client.post(
+        f"/api/v1/boms/{bom['id']}/lines",
+        json={"component_id": gasket.json()["id"], "quantity": "2", "operation_sequence": 10},
+        headers=h,
+    ).json()
+    assert bom["lines"][0]["operation_sequence"] == 10
+    assert client.post(f"/api/v1/boms/{bom['id']}/validate", headers=h).json()["version"] == 1
 
     cat = client.post(
         "/api/v1/reason-categories",

@@ -8,7 +8,7 @@
 </hgroup>
 {% include "partials/messages.html" %}
 {% if not materials %}
-<p class="flash warning">{{ t("work_order.no_material") }} <a href="/materials">{{ t("nav.materials") }}</a></p>
+<p class="flash warning">{{ t("work_order.no_material") }} <a href="/materials">{{ t("referential.tabs.materials") }}</a></p>
 {% else %}
 <form method="post" action="/work-orders">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

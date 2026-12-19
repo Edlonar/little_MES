@@ -62,6 +62,10 @@ def create_work_order(session: Session, ctx: AuditContext, data: WorkOrderCreate
     material = session.get(MaterialDefinition, data.material_id)
     if material is None or material.site_id != ctx.site_id or not material.is_active:
         raise ServiceError("work_order.material_invalid")
+    from openmes.materials.service import has_validated_routing
+
+    if not has_validated_routing(session, material.id):
+        raise ServiceError("work_order.no_validated_routing")
     number = (data.number or "").strip() or _next_number(session, ctx)
     exists = session.scalar(
         select(WorkOrder.id).where(WorkOrder.site_id == ctx.site_id, WorkOrder.number == number)

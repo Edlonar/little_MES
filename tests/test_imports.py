@@ -15,6 +15,7 @@ from openmes.materials.models import MaterialDefinition
 from openmes.materials.schemas import MaterialCreate
 from openmes.users.models import User
 from openmes.workorders.models import WorkOrder
+from tests.conftest import make_producible
 
 T = Translator([CORE_LOCALES_DIR])
 
@@ -88,10 +89,12 @@ def test_missing_required_column(db: Session, admin: User) -> None:
 
 def test_work_orders_import(db: Session, admin: User, lead: User) -> None:
     admin_ctx, lead_ctx = AuditContext.for_user(admin), AuditContext.for_user(lead)
-    materials.create_material(db, admin_ctx, MaterialCreate(code="A12", name="Housing"))
+    a12 = materials.create_material(db, admin_ctx, MaterialCreate(code="A12", name="Housing"))
     old = materials.create_material(db, admin_ctx, MaterialCreate(code="OLD", name="Old"))
     materials.set_material_active(db, admin_ctx, old, False)
+    materials.create_material(db, admin_ctx, MaterialCreate(code="NEW", name="No routing"))
     db.commit()
+    make_producible(db, admin, a12.id)
     bad = (
         "article;quantite;fin_prevue;priorite;ref_erp\n"
         "A12;500;20/12/2026;;ERP-1\n"
@@ -99,6 +102,7 @@ def test_work_orders_import(db: Session, admin: User, lead: User) -> None:
         "A12;-5;22/12/2026;;\n"
         "OLD;1;2026-12-22 10:00;5;\n"
         "A12;2;someday;2000;\n"
+        "NEW;1;;;\n"
     )
     preview = service.run(db, lead_ctx, ImportKind.WORK_ORDERS, bad, T, timezone="Europe/Paris")
     keys = {r.line: [p.key for p in r.errors] for r in preview.rows}
@@ -108,6 +112,7 @@ def test_work_orders_import(db: Session, admin: User, lead: User) -> None:
         4: ["import.quantity_invalid"],
         5: ["import.material_archived"],
         6: ["import.date_invalid", "import.priority_invalid"],
+        7: ["import.no_validated_routing"],
     }
     good = (
         "article;quantite;fin_prevue;priorite;ref_erp;numero\n"

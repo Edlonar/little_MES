@@ -5,9 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from openmes.audit.models import AuditEntry
+from openmes.materials.models import MaterialDefinition
 from openmes.users.models import User
 from openmes.workorders.models import WorkOrder
-from tests.conftest import PASSWORD, csrf_token, login
+from tests.conftest import PASSWORD, csrf_token, login, make_producible
 
 
 def test_pages_require_login(client: TestClient) -> None:
@@ -151,6 +152,8 @@ def test_material_and_work_order_flow(
         data={"code": "GEAR-10", "name": "Gear", "unit": "pcs", "csrf_token": token},
     )
     assert "GEAR-10" in client.get("/materials").text
+    gear = db.scalars(select(MaterialDefinition).where(MaterialDefinition.code == "GEAR-10")).one()
+    make_producible(db, admin, gear.id)
     client.post("/logout", data={"csrf_token": token})
 
     token = login(client, "lead")
@@ -207,6 +210,14 @@ def test_json_api(client: TestClient, db: Session, admin: User) -> None:
         "/api/v1/materials", json={"code": "AXLE", "name": "Axle"}, headers=headers
     )
     assert material.status_code == 201
+    refused = client.post(
+        "/api/v1/work-orders",
+        json={"material_id": material.json()["id"], "quantity": "3"},
+        headers=headers,
+    )
+    assert refused.status_code == 400
+    assert refused.json()["error"] == "work_order.no_validated_routing"
+    make_producible(db, admin, material.json()["id"])
     created = client.post(
         "/api/v1/work-orders",
         json={"material_id": material.json()["id"], "quantity": "3"},

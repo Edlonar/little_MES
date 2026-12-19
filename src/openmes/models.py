@@ -2,7 +2,7 @@
 
 from openmes.audit.models import AuditEntry
 from openmes.core.db import Base
-from openmes.materials.models import BomLine, MaterialDefinition, Routing, RoutingOperation
+from openmes.materials.models import Bom, BomLine, MaterialDefinition, Routing, RoutingOperation
 from openmes.plant.models import Area, Equipment, Shift, WorkCenter, WorkUnit
 from openmes.reasons.models import Reason, ReasonCategory, reason_work_unit
 from openmes.users.models import Site, User
@@ -12,6 +12,7 @@ __all__ = [
     "Area",
     "AuditEntry",
     "Base",
+    "Bom",
     "BomLine",
     "Equipment",
     "MaterialDefinition",

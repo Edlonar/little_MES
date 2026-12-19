@@ -345,6 +345,8 @@ def _check_work_orders(
                 errors.append(Problem("import.material_unknown", {"code": v["material"]}))
             elif not material.is_active:
                 errors.append(Problem("import.material_archived", {"code": v["material"]}))
+            elif not materials.has_validated_routing(session, material.id):
+                errors.append(Problem("import.no_validated_routing", {"code": v["material"]}))
         quantity = None
         try:
             quantity = _decimal(v["quantity"])

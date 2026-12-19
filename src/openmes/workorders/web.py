@@ -63,7 +63,7 @@ def _new_page(ctx: RequestContext, status_code: int = 200, **extra: Any) -> Resp
         "work_orders/new.html",
         lang=ctx.lang,
         user=ctx.user,
-        materials=materials.list_materials(ctx.db, ctx.audit, active_only=True),
+        materials=materials.materials_with_validated_routing(ctx.db, ctx.audit),
         status_code=status_code,
         **extra,
     )

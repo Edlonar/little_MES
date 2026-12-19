@@ -1,4 +1,7 @@
-"""Materials, and their versioned routings and bills of materials (US-ADM-03, EF-REF-03/04)."""
+"""Materials, and their versioned routings and bills of materials (US-ADM-03, EF-REF-03/04).
+
+Routings and BOMs are versioned separately: a material can have routing v3 and BOM v5.
+"""
 
 import uuid
 from collections.abc import Sequence
@@ -11,11 +14,13 @@ from openmes.audit.service import AuditContext
 from openmes.core.db import utcnow
 from openmes.core.errors import ConflictError, NotFoundError, ServiceError
 from openmes.materials.models import (
+    Bom,
     BomLine,
+    DefinitionStatus,
     MaterialDefinition,
     Routing,
     RoutingOperation,
-    RoutingStatus,
+    VersionedDefinition,
 )
 from openmes.materials.schemas import BomLineData, MaterialCreate, MaterialUpdate, OperationData
 from openmes.plant.models import WorkUnit
@@ -24,6 +29,9 @@ from openmes.users.service import require
 
 ENTITY = "material"
 ROUTING = "routing"
+BOM = "bom"
+
+Definition = Routing | Bom
 
 
 # --- Materials ------------------------------------------------------------------------
@@ -137,34 +145,90 @@ def set_material_active(
     return material
 
 
-# --- Routings: reading ----------------------------------------------------------------
+# --- Versions: reading ----------------------------------------------------------------
+
+
+def _entity(doc: VersionedDefinition | type[VersionedDefinition]) -> str:
+    cls = doc if isinstance(doc, type) else type(doc)
+    return ROUTING if cls is Routing else BOM
+
+
+def list_versions[D: VersionedDefinition](
+    session: Session, ctx: AuditContext, model: type[D], material: MaterialDefinition
+) -> Sequence[D]:
+    """Every version of the material's routing (or BOM), newest first."""
+    require(ctx, Permission.VIEW_QUEUE)
+    return session.scalars(
+        select(model).where(model.material_id == material.id).order_by(model.version.desc())
+    ).all()
 
 
 def list_routings(
     session: Session, ctx: AuditContext, material: MaterialDefinition
 ) -> Sequence[Routing]:
+    return list_versions(session, ctx, Routing, material)
+
+
+def list_boms(session: Session, ctx: AuditContext, material: MaterialDefinition) -> Sequence[Bom]:
+    return list_versions(session, ctx, Bom, material)
+
+
+def get_version[D: VersionedDefinition](
+    session: Session, ctx: AuditContext, model: type[D], doc_id: uuid.UUID
+) -> D:
     require(ctx, Permission.VIEW_QUEUE)
-    return session.scalars(
-        select(Routing).where(Routing.material_id == material.id).order_by(Routing.version.desc())
-    ).all()
+    doc = session.get(model, doc_id)
+    if doc is None or doc.site_id != ctx.site_id:
+        raise NotFoundError("error.not_found")
+    return doc
 
 
 def get_routing(session: Session, ctx: AuditContext, routing_id: uuid.UUID) -> Routing:
-    require(ctx, Permission.VIEW_QUEUE)
-    routing = session.get(Routing, routing_id)
-    if routing is None or routing.site_id != ctx.site_id:
-        raise NotFoundError("error.not_found")
-    return routing
+    return get_version(session, ctx, Routing, routing_id)
+
+
+def get_bom(session: Session, ctx: AuditContext, bom_id: uuid.UUID) -> Bom:
+    return get_version(session, ctx, Bom, bom_id)
+
+
+def _validated[D: VersionedDefinition](
+    session: Session, model: type[D], material_id: uuid.UUID
+) -> D | None:
+    return session.scalar(
+        select(model).where(
+            model.material_id == material_id, model.status == DefinitionStatus.VALIDATED.value
+        )
+    )
 
 
 def validated_routing(session: Session, material_id: uuid.UUID) -> Routing | None:
-    """The version to use when releasing a work order, if any (US-OF-02)."""
-    return session.scalar(
-        select(Routing).where(
-            Routing.material_id == material_id,
-            Routing.status == RoutingStatus.VALIDATED.value,
+    """The routing version to use when releasing a work order, if any (US-OF-02)."""
+    return _validated(session, Routing, material_id)
+
+
+def validated_bom(session: Session, material_id: uuid.UUID) -> Bom | None:
+    return _validated(session, Bom, material_id)
+
+
+def has_validated_routing(session: Session, material_id: uuid.UUID) -> bool:
+    """Work orders can only be made for such materials (US-OF-01)."""
+    return validated_routing(session, material_id) is not None
+
+
+def materials_with_validated_routing(
+    session: Session, ctx: AuditContext
+) -> Sequence[MaterialDefinition]:
+    require(ctx, Permission.VIEW_QUEUE)
+    return session.scalars(
+        select(MaterialDefinition)
+        .join(Routing, Routing.material_id == MaterialDefinition.id)
+        .where(
+            MaterialDefinition.site_id == ctx.site_id,
+            MaterialDefinition.is_active.is_(True),
+            Routing.status == DefinitionStatus.VALIDATED.value,
         )
-    )
+        .order_by(MaterialDefinition.code)
+    ).all()
 
 
 def work_unit_in_validated_routing(session: Session, work_unit_id: uuid.UUID) -> bool:
@@ -174,7 +238,7 @@ def work_unit_in_validated_routing(session: Session, work_unit_id: uuid.UUID) ->
             .join(RoutingOperation.routing)
             .where(
                 RoutingOperation.work_unit_id == work_unit_id,
-                Routing.status == RoutingStatus.VALIDATED.value,
+                Routing.status == DefinitionStatus.VALIDATED.value,
             )
             .limit(1)
         )
@@ -182,61 +246,66 @@ def work_unit_in_validated_routing(session: Session, work_unit_id: uuid.UUID) ->
     )
 
 
-# --- Routings: versions ---------------------------------------------------------------
+# --- Versions: lifecycle --------------------------------------------------------------
 
 
-def _draft(routing: Routing) -> Routing:
-    if not routing.is_editable:
+def _draft[D: VersionedDefinition](doc: D) -> D:
+    if not doc.is_editable:
         raise ConflictError("routing.not_draft")
-    return routing
+    return doc
 
 
-def create_version(session: Session, ctx: AuditContext, material: MaterialDefinition) -> Routing:
-    """Start a new draft version, copied from the validated one (or the latest one)."""
-    require(ctx, Permission.MANAGE_MASTER_DATA)
-    versions = list_routings(session, ctx, material)
-    if any(r.status == RoutingStatus.DRAFT.value for r in versions):
-        raise ConflictError("routing.draft_exists")
-    if not material.is_active:
-        raise ConflictError("material.archived")
-    source = next((r for r in versions if r.status == RoutingStatus.VALIDATED.value), None)
-    source = source or (versions[0] if versions else None)
-    draft = Routing(
-        site_id=material.site_id,
-        material_id=material.id,
-        material=material,
-        version=(versions[0].version + 1) if versions else 1,
-    )
-    session.add(draft)
-    if source is not None:
-        copies: dict[uuid.UUID, RoutingOperation] = {}
+def _copy_into(source: VersionedDefinition, draft: VersionedDefinition) -> None:
+    if isinstance(source, Routing) and isinstance(draft, Routing):
         for op in source.operations:
-            copy = RoutingOperation(
-                sequence=op.sequence,
-                name=op.name,
-                work_unit_id=op.work_unit_id,
-                standard_time=op.standard_time,
-                setup_time=op.setup_time,
-                parameters=[dict(p) for p in op.parameters],
-                instructions=op.instructions,
+            draft.operations.append(
+                RoutingOperation(
+                    sequence=op.sequence,
+                    name=op.name,
+                    work_unit_id=op.work_unit_id,
+                    standard_time=op.standard_time,
+                    setup_time=op.setup_time,
+                    parameters=[dict(p) for p in op.parameters],
+                    instructions=op.instructions,
+                )
             )
-            draft.operations.append(copy)
-            copies[op.id] = copy
-        for line in source.bom_lines:
-            draft.bom_lines.append(
+    elif isinstance(source, Bom) and isinstance(draft, Bom):
+        for line in source.lines:
+            draft.lines.append(
                 BomLine(
                     position=line.position,
                     component_id=line.component_id,
                     quantity=line.quantity,
-                    operation=copies.get(line.operation_id) if line.operation_id else None,
+                    operation_sequence=line.operation_sequence,
                 )
             )
+
+
+def create_version[D: VersionedDefinition](
+    session: Session, ctx: AuditContext, model: type[D], material: MaterialDefinition
+) -> D:
+    """Start a new draft, copied from the validated version (or the latest one)."""
+    require(ctx, Permission.MANAGE_MASTER_DATA)
+    versions = list_versions(session, ctx, model, material)
+    if any(v.status == DefinitionStatus.DRAFT.value for v in versions):
+        raise ConflictError("routing.draft_exists")
+    if not material.is_active:
+        raise ConflictError("material.archived")
+    source = next((v for v in versions if v.status == DefinitionStatus.VALIDATED.value), None)
+    source = source or (versions[0] if versions else None)
+    draft = model()
+    draft.site_id = material.site_id
+    draft.material_id = material.id
+    draft.version = (versions[0].version + 1) if versions else 1
+    session.add(draft)
+    if source is not None:
+        _copy_into(source, draft)
     session.flush()
     session.refresh(draft)
     audit.record(
         session,
         ctx,
-        entity_type=ROUTING,
+        entity_type=_entity(model),
         entity_id=draft.id,
         action="create",
         after={**draft.audit_snapshot(), "copied_from": source.version if source else None},
@@ -258,94 +327,117 @@ def _would_cycle(session: Session, parent_id: uuid.UUID, component_id: uuid.UUID
         stack.extend(
             session.scalars(
                 select(BomLine.component_id)
-                .join(BomLine.routing)
-                .where(
-                    Routing.material_id == current,
-                    Routing.status == RoutingStatus.VALIDATED.value,
-                )
+                .join(BomLine.bom)
+                .where(Bom.material_id == current, Bom.status == DefinitionStatus.VALIDATED.value)
             ).all()
         )
     return False
 
 
-def validation_errors(session: Session, routing: Routing) -> list[str]:
+def validation_errors(session: Session, doc: VersionedDefinition) -> list[str]:
     """Translation keys of everything that prevents validating this version."""
     errors: list[str] = []
-    if not routing.operations:
-        errors.append("routing.no_operation")
-    if any(not op.work_unit.is_usable for op in routing.operations):
-        errors.append("routing.work_unit_archived")
-    if any(not line.component.is_active for line in routing.bom_lines):
-        errors.append("routing.component_archived")
-    if any(
-        _would_cycle(session, routing.material_id, line.component_id) for line in routing.bom_lines
-    ):
-        errors.append("routing.bom_cycle")
+    if isinstance(doc, Routing):
+        if not doc.operations:
+            errors.append("routing.no_operation")
+        if any(not op.work_unit.is_usable for op in doc.operations):
+            errors.append("routing.work_unit_archived")
+    elif isinstance(doc, Bom):
+        if not doc.lines:
+            errors.append("bom.no_line")
+        if any(not line.component.is_active for line in doc.lines):
+            errors.append("routing.component_archived")
+        if any(_would_cycle(session, doc.material_id, line.component_id) for line in doc.lines):
+            errors.append("routing.bom_cycle")
     return errors
 
 
-def validate(session: Session, ctx: AuditContext, routing: Routing) -> Routing:
+def validate[D: VersionedDefinition](session: Session, ctx: AuditContext, doc: D) -> D:
     require(ctx, Permission.MANAGE_MASTER_DATA)
-    _draft(routing)
-    errors = validation_errors(session, routing)
+    _draft(doc)
+    errors = validation_errors(session, doc)
     if errors:
         raise ServiceError(errors[0])
-    previous = validated_routing(session, routing.material_id)
+    entity = _entity(doc)
+    previous = _validated(session, type(doc), doc.material_id)
     if previous is not None:
-        previous.status = RoutingStatus.OBSOLETE.value
+        previous.status = DefinitionStatus.OBSOLETE.value
         audit.record(
             session,
             ctx,
-            entity_type=ROUTING,
+            entity_type=entity,
             entity_id=previous.id,
             action="status_change",
-            before={"status": RoutingStatus.VALIDATED.value},
-            after={"status": RoutingStatus.OBSOLETE.value, "replaced_by": routing.version},
+            before={"status": DefinitionStatus.VALIDATED.value},
+            after={"status": DefinitionStatus.OBSOLETE.value, "replaced_by": doc.version},
         )
         session.flush()
-    routing.status = RoutingStatus.VALIDATED.value
-    routing.validated_at = utcnow()
-    routing.validated_by_id = ctx.user.id if ctx.user else None
+    doc.status = DefinitionStatus.VALIDATED.value
+    doc.validated_at = utcnow()
+    doc.validated_by_id = ctx.user.id if ctx.user else None
     audit.record(
         session,
         ctx,
-        entity_type=ROUTING,
-        entity_id=routing.id,
+        entity_type=entity,
+        entity_id=doc.id,
         action="status_change",
-        before={"status": RoutingStatus.DRAFT.value},
-        after={"status": routing.status, **routing.audit_snapshot()},
+        before={"status": DefinitionStatus.DRAFT.value},
+        after={**doc.audit_snapshot(), "status": doc.status},
     )
-    return routing
+    return doc
 
 
-def make_obsolete(session: Session, ctx: AuditContext, routing: Routing) -> Routing:
-    """Withdraw the validated version: no new work order can be released on it."""
+def make_obsolete[D: VersionedDefinition](session: Session, ctx: AuditContext, doc: D) -> D:
+    """Withdraw the validated version (for a routing: no new work order can use it)."""
     require(ctx, Permission.MANAGE_MASTER_DATA)
-    if routing.status != RoutingStatus.VALIDATED.value:
+    if doc.status != DefinitionStatus.VALIDATED.value:
         raise ConflictError("routing.not_validated")
-    routing.status = RoutingStatus.OBSOLETE.value
+    doc.status = DefinitionStatus.OBSOLETE.value
     audit.record(
         session,
         ctx,
-        entity_type=ROUTING,
-        entity_id=routing.id,
+        entity_type=_entity(doc),
+        entity_id=doc.id,
         action="status_change",
-        before={"status": RoutingStatus.VALIDATED.value},
-        after={"status": routing.status},
+        before={"status": DefinitionStatus.VALIDATED.value},
+        after={"status": doc.status},
     )
-    return routing
+    return doc
 
 
-def delete_draft(session: Session, ctx: AuditContext, routing: Routing) -> None:
+def delete_draft(session: Session, ctx: AuditContext, doc: Definition) -> None:
     """A draft has never been used, so it can be thrown away."""
     require(ctx, Permission.MANAGE_MASTER_DATA)
-    _draft(routing)
-    snapshot = routing.audit_snapshot()
+    _draft(doc)
     audit.record(
-        session, ctx, entity_type=ROUTING, entity_id=routing.id, action="delete", before=snapshot
+        session,
+        ctx,
+        entity_type=_entity(doc),
+        entity_id=doc.id,
+        action="delete",
+        before=doc.audit_snapshot(),
     )
-    session.delete(routing)
+    session.delete(doc)
     session.flush()
+
+
+def _record_change(
+    session: Session,
+    ctx: AuditContext,
+    doc: Definition,
+    action: str,
+    before: dict[str, object] | None = None,
+    after: dict[str, object] | None = None,
+) -> None:
+    audit.record(
+        session,
+        ctx,
+        entity_type=_entity(doc),
+        entity_id=doc.id,
+        action=action,
+        before={"version": doc.version, **before} if before else None,
+        after={"version": doc.version, **after} if after else None,
+    )
 
 
 # --- Routings: editing a draft --------------------------------------------------------
@@ -358,25 +450,6 @@ def _check_work_unit(session: Session, ctx: AuditContext, work_unit_id: uuid.UUI
     if not unit.is_usable:
         raise ServiceError("routing.work_unit_archived")
     return unit
-
-
-def _record_change(
-    session: Session,
-    ctx: AuditContext,
-    routing: Routing,
-    action: str,
-    before: dict[str, object] | None = None,
-    after: dict[str, object] | None = None,
-) -> None:
-    audit.record(
-        session,
-        ctx,
-        entity_type=ROUTING,
-        entity_id=routing.id,
-        action=action,
-        before={"version": routing.version, **before} if before else None,
-        after={"version": routing.version, **after} if after else None,
-    )
 
 
 def _sequence_taken(routing: Routing, sequence: int, exclude: RoutingOperation | None) -> bool:
@@ -456,56 +529,45 @@ def remove_operation(
     require(ctx, Permission.MANAGE_MASTER_DATA)
     _draft(routing)
     op = _get_operation(routing, operation_id)
-    for line in routing.bom_lines:
-        if line.operation_id == op.id:
-            line.operation = None
     _record_change(session, ctx, routing, "operation_remove", before={"operation": op.summary()})
     routing.operations.remove(op)
     session.flush()
 
 
-def add_bom_line(
-    session: Session, ctx: AuditContext, routing: Routing, data: BomLineData
-) -> BomLine:
+# --- BOMs: editing a draft ------------------------------------------------------------
+
+
+def add_bom_line(session: Session, ctx: AuditContext, bom: Bom, data: BomLineData) -> BomLine:
     require(ctx, Permission.MANAGE_MASTER_DATA)
-    _draft(routing)
+    _draft(bom)
     component = session.get(MaterialDefinition, data.component_id)
     if component is None or component.site_id != ctx.site_id or not component.is_active:
         raise ServiceError("routing.component_invalid")
-    if component.id == routing.material_id:
+    if component.id == bom.material_id:
         raise ServiceError("routing.bom_self")
-    if any(line.component_id == component.id for line in routing.bom_lines):
+    if any(line.component_id == component.id for line in bom.lines):
         raise ConflictError("routing.component_taken", code=component.code)
-    if _would_cycle(session, routing.material_id, component.id):
+    if _would_cycle(session, bom.material_id, component.id):
         raise ServiceError("routing.bom_cycle")
-    operation = None
-    if data.operation_sequence is not None:
-        operation = next(
-            (op for op in routing.operations if op.sequence == data.operation_sequence), None
-        )
-        if operation is None:
-            raise ServiceError("routing.operation_unknown", sequence=data.operation_sequence)
     line = BomLine(
-        position=max((ln.position for ln in routing.bom_lines), default=0) + 1,
+        position=max((ln.position for ln in bom.lines), default=0) + 1,
         component_id=component.id,
         component=component,
         quantity=data.quantity,
-        operation=operation,
+        operation_sequence=data.operation_sequence,
     )
-    routing.bom_lines.append(line)
+    bom.lines.append(line)
     session.flush()
-    _record_change(session, ctx, routing, "bom_add", after={"bom_line": line.summary()})
+    _record_change(session, ctx, bom, "bom_add", after={"bom_line": line.summary()})
     return line
 
 
-def remove_bom_line(
-    session: Session, ctx: AuditContext, routing: Routing, line_id: uuid.UUID
-) -> None:
+def remove_bom_line(session: Session, ctx: AuditContext, bom: Bom, line_id: uuid.UUID) -> None:
     require(ctx, Permission.MANAGE_MASTER_DATA)
-    _draft(routing)
-    line = next((ln for ln in routing.bom_lines if ln.id == line_id), None)
+    _draft(bom)
+    line = next((ln for ln in bom.lines if ln.id == line_id), None)
     if line is None:
         raise NotFoundError("error.not_found")
-    _record_change(session, ctx, routing, "bom_remove", before={"bom_line": line.summary()})
-    routing.bom_lines.remove(line)
+    _record_change(session, ctx, bom, "bom_remove", before={"bom_line": line.summary()})
+    bom.lines.remove(line)
     session.flush()

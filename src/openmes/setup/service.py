@@ -20,7 +20,7 @@ from openmes.core.config import Settings
 from openmes.core.errors import ConflictError, ServiceError
 from openmes.core.migrate import alembic_config
 from openmes.materials import service as materials
-from openmes.materials.models import MaterialType, TrackingRule
+from openmes.materials.models import Bom, MaterialType, Routing, TrackingRule
 from openmes.materials.schemas import BomLineData, MaterialCreate, OperationData, Parameter
 from openmes.plant import service as plant
 from openmes.plant.models import Level
@@ -139,7 +139,7 @@ _DEMO_NAMES = {
 
 
 def load_demo_data(session: Session, ctx: AuditContext, language: str) -> bool:
-    """A small machining line with a validated routing, to try the MVP end to end.
+    """A small machining line with a validated routing and BOM, to try the MVP end to end.
 
     Returns False (and changes nothing) if the demo data is already there.
     """
@@ -219,7 +219,7 @@ def load_demo_data(session: Session, ctx: AuditContext, language: str) -> bool:
         )
         for code, (kind, tracking) in specs.items()
     }
-    routing = materials.create_version(session, ctx, created["A12"])
+    routing = materials.create_version(session, ctx, Routing, created["A12"])
     times = ["0.5", "0.8", "0.3", "0.4"]
     params: list[list[Parameter]] = [
         [Parameter(name=str(names["length"]), value="120 mm")],
@@ -240,16 +240,18 @@ def load_demo_data(session: Session, ctx: AuditContext, language: str) -> bool:
                 parameters=params[index],
             ),
         )
+    materials.validate(session, ctx, routing)
+    bom = materials.create_version(session, ctx, Bom, created["A12"])
     for code, quantity, sequence in (("A12-B", 1, 10), ("M8", 2, 20), ("J4", 1, 40)):
         materials.add_bom_line(
             session,
             ctx,
-            routing,
+            bom,
             BomLineData(
                 component_id=created[code].id,
                 quantity=Decimal(quantity),
                 operation_sequence=sequence,
             ),
         )
-    materials.validate(session, ctx, routing)
+    materials.validate(session, ctx, bom)
     return True
