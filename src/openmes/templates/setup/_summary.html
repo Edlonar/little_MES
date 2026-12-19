@@ -1,0 +1,17 @@
+<article>
+  <header><strong>{{ t("setup.summary") }}</strong></header>
+  <ul>
+    <li>{{ t("setup.summary_language") }} : {{ (languages|selectattr(0, "equalto", lang)|first)[1] if languages else lang }}</li>
+    {% if site %}
+    <li>{{ t("setup.summary_site") }} : {{ site.name }} ({{ site.code }})</li>
+    <li>{{ t("plant.timezone") }} : {{ site.timezone }}</li>
+    {% elif state.site_code %}
+    <li>{{ t("setup.summary_site") }} : {{ state.site_name }} ({{ state.site_code }})</li>
+    <li>{{ t("plant.timezone") }} : {{ state.timezone }}</li>
+    {% endif %}
+    {% if database %}
+    <li>{{ t("setup.summary_database") }} : {{ database.dialect }} {{ database.server_version }} ✓</li>
+    <li>{{ t("setup.summary_migrations") }} : {% if database.up_to_date %}{{ t("setup.migrations_ok") }} ✓{% else %}{{ t("setup.migrations_late", current=database.current_revision or "—", head=database.head_revision) }} ✗{% endif %}</li>
+    {% endif %}
+  </ul>
+</article>

@@ -16,8 +16,15 @@ from openmes.core.config import Settings, get_settings
 from openmes.core.db import make_engine, make_session_factory
 from openmes.core.errors import ServiceError
 from openmes.core.i18n import CORE_LOCALES_DIR, Translator
+from openmes.imports import api as imports_api
+from openmes.imports import web as imports_web
 from openmes.materials import api as materials_api
 from openmes.materials import web as materials_web
+from openmes.plant import api as plant_api
+from openmes.plant import web as plant_web
+from openmes.reasons import api as reasons_api
+from openmes.reasons import web as reasons_web
+from openmes.setup import web as setup_web
 from openmes.users import web as users_web
 from openmes.web.context import CSRFError, NotAuthenticatedError
 from openmes.web.templating import make_templates, render
@@ -73,8 +80,15 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(workorders_web.router, include_in_schema=False)
     app.include_router(materials_web.router, include_in_schema=False)
     app.include_router(audit_web.router, include_in_schema=False)
+    app.include_router(plant_web.router, include_in_schema=False)
+    app.include_router(reasons_web.router, include_in_schema=False)
+    app.include_router(imports_web.router, include_in_schema=False)
+    app.include_router(setup_web.router, include_in_schema=False)
     app.include_router(workorders_api.router, prefix=API_PREFIX)
     app.include_router(materials_api.router, prefix=API_PREFIX)
+    app.include_router(plant_api.router, prefix=API_PREFIX)
+    app.include_router(reasons_api.router, prefix=API_PREFIX)
+    app.include_router(imports_api.router, prefix=API_PREFIX)
 
     @app.get(f"{API_PREFIX}/health", tags=["system"])
     def health() -> dict[str, str]:

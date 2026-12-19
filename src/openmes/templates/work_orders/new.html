@@ -2,7 +2,10 @@
 {% block title %}{{ t("work_order.new") }}{% endblock %}
 {% block content %}
 <p><a href="/work-orders">← {{ t("nav.work_orders") }}</a></p>
-<h1>{{ t("work_order.new") }}</h1>
+<hgroup class="page-head">
+  <h1>{{ t("work_order.new") }}</h1>
+  <a href="/import?kind=work_orders" role="button" class="outline">{{ t("import.kinds.work_orders") }}</a>
+</hgroup>
 {% include "partials/messages.html" %}
 {% if not materials %}
 <p class="flash warning">{{ t("work_order.no_material") }} <a href="/materials">{{ t("nav.materials") }}</a></p>

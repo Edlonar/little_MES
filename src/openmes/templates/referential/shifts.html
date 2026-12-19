@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ t("referential.tabs.shifts") }}{% endblock %}
+{% macro shift_fields(s=None) %}
+  <div class="grid">
+    <label>{{ t("plant.code") }}<input name="code" value="{{ s.code if s else '' }}" required maxlength="32"></label>
+    <label>{{ t("plant.name") }}<input name="name" value="{{ s.name if s else '' }}" required maxlength="200"></label>
+    <label>{{ t("shift.start") }}<input type="time" name="start_time" value="{{ s.start_time.strftime('%H:%M') if s else '' }}" required></label>
+    <label>{{ t("shift.end") }}<input type="time" name="end_time" value="{{ s.end_time.strftime('%H:%M') if s else '' }}" required></label>
+    <label>{{ t("shift.breaks") }}<input type="number" name="break_minutes" min="0" max="1440" value="{{ s.break_minutes if s else 0 }}"></label>
+  </div>
+  <fieldset class="weekdays">
+    <legend>{{ t("shift.weekdays") }}</legend>
+    {% for d in "1234567" %}
+    <label><input type="checkbox" name="weekdays" value="{{ d }}" {% if (s and d in s.weekdays) or (not s and d in "12345") %}checked{% endif %}>{{ t("shift.days." ~ d) }}</label>
+    {% endfor %}
+  </fieldset>
+{% endmacro %}
+{% block content %}
+{% include "referential/_tabs.html" %}
+<p>{{ t("shift.help", timezone=site.timezone) }}</p>
+<table>
+  <thead><tr>
+    <th>{{ t("plant.code") }}</th><th>{{ t("plant.name") }}</th><th>{{ t("shift.hours") }}</th>
+    <th>{{ t("shift.weekdays") }}</th><th class="num">{{ t("shift.opening") }}</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for s in shifts %}
+  <tr class="{% if s.is_archived %}archived{% endif %}">
+    <td>{{ s.code }}</td><td>{{ s.name }}{% if s.is_archived %} <span class="status status-cancelled">{{ t("state.archived") }}</span>{% endif %}</td>
+    <td>{{ s.start_time.strftime("%H:%M") }} – {{ s.end_time.strftime("%H:%M") }}{% if s.end_time <= s.start_time %} (+1){% endif %}</td>
+    <td>{% for d in s.weekdays %}{{ t("shift.days." ~ d) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+    <td class="num">{{ t("shift.minutes", n=s.opening_minutes) }}</td>
+    <td>
+      {% if can(Permission.MANAGE_MASTER_DATA) %}
+      <details class="inline-edit"><summary>{{ t("action.edit") }}</summary>
+        <form method="post" action="/referential/shifts/{{ s.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          {{ shift_fields(s) }}
+          <button type="submit">{{ t("action.save") }}</button>
+        </form>
+      </details>
+      <form method="post" action="/referential/shifts/{{ s.id }}/{{ 'restore' if s.is_archived else 'archive' }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary outline small">{{ t("action.restore") if s.is_archived else t("action.archive") }}</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">{{ t("shift.none") }}</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if shifts %}<tfoot><tr><td colspan="4">{{ t("shift.weekly_total") }}</td><td class="num">{{ fmt_num((weekly_minutes / 60)|round(1)) }} h</td><td></td></tr></tfoot>{% endif %}
+</table>
+{% if can(Permission.MANAGE_MASTER_DATA) %}
+<details {% if error %}open{% endif %}>
+  <summary role="button" class="outline">{{ t("shift.new") }}</summary>
+  <form method="post" action="/referential/shifts">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ shift_fields() }}
+    <button type="submit">{{ t("action.create") }}</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

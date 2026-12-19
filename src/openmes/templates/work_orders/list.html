@@ -3,8 +3,9 @@
 {% block content %}
 <hgroup class="page-head">
   <h1>{{ t("nav.work_orders") }}</h1>
-  {% if can(Permission.MANAGE_WORK_ORDERS) %}<a href="/work-orders/new" role="button">{{ t("work_order.new") }}</a>{% endif %}
+  {% if can(Permission.MANAGE_WORK_ORDERS) %}<span><a href="/import?kind=work_orders" role="button" class="outline">{{ t("import.kinds.work_orders") }}</a> <a href="/work-orders/new" role="button">{{ t("work_order.new") }}</a></span>{% endif %}
 </hgroup>
+{% include "partials/messages.html" %}
 <form hx-get="/work-orders" hx-target="#wo-rows" hx-trigger="change" hx-push-url="true">
   <label>{{ t("work_order.filter_status") }}
     <select name="status">

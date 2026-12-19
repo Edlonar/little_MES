@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Open MES" },
+  "app": {
+    "name": "Open MES"
+  },
   "nav": {
     "work_orders": "Work orders",
     "materials": "Materials",
@@ -7,13 +9,19 @@
     "users": "Users",
     "account": "My account",
     "logout": "Log out",
-    "language": "Language"
+    "language": "Language",
+    "referential": "Master data"
   },
   "action": {
     "save": "Save",
     "create": "Create",
     "edit": "Edit",
-    "filter": "Filter"
+    "filter": "Filter",
+    "archive": "Archive",
+    "restore": "Restore",
+    "delete": "Delete",
+    "move_up": "Move up",
+    "move_down": "Move down"
   },
   "login": {
     "title": "Sign in",
@@ -22,7 +30,9 @@
     "submit": "Sign in",
     "invalid": "Invalid username or password, or account locked."
   },
-  "account": { "title": "My account" },
+  "account": {
+    "title": "My account"
+  },
   "password": {
     "change": "Change my password",
     "current": "Current password",
@@ -76,6 +86,13 @@
       "none": "None",
       "lot": "By lot",
       "serial": "By serial number"
+    },
+    "search": "Search a material…",
+    "archived": "This material is archived.",
+    "type_abbr": {
+      "raw": "RM",
+      "semi_finished": "SF",
+      "finished": "FG"
     }
   },
   "work_order": {
@@ -103,7 +120,10 @@
     "material_invalid": "Unknown or inactive material.",
     "number_taken": "The number {number} is already used.",
     "transition_not_allowed": "This action is not allowed in the current status.",
-    "count": { "one": "{n} work order", "other": "{n} work orders" },
+    "count": {
+      "one": "{n} work order",
+      "other": "{n} work orders"
+    },
     "status": {
       "created": "Created",
       "planned": "Planned",
@@ -143,7 +163,17 @@
     "entities": {
       "user": "User",
       "material": "Material",
-      "work_order": "Work order"
+      "work_order": "Work order",
+      "site": "Site",
+      "area": "Area",
+      "work_center": "Line",
+      "work_unit": "Station",
+      "equipment": "Equipment",
+      "shift": "Shift",
+      "routing": "Routing",
+      "reason_category": "Reason category",
+      "reason": "Reason",
+      "import": "CSV import"
     },
     "actions": {
       "create": "Created",
@@ -153,7 +183,17 @@
       "login_failed": "Failed sign-in",
       "locked": "Account locked",
       "password_change": "Password changed",
-      "password_reset": "Password reset"
+      "password_reset": "Password reset",
+      "archive": "Archived",
+      "restore": "Restored",
+      "delete": "Deleted",
+      "reorder": "Reordered",
+      "import": "Imported",
+      "operation_add": "Operation added",
+      "operation_update": "Operation changed",
+      "operation_remove": "Operation removed",
+      "bom_add": "Component added",
+      "bom_remove": "Component removed"
     }
   },
   "error": {
@@ -165,5 +205,277 @@
     "csrf": "Your session has expired. Reload the page and try again.",
     "invalid_input": "Some fields are invalid.",
     "site_required": "No site is configured."
+  },
+  "state": {
+    "archived": "Archived"
+  },
+  "message": {
+    "saved": "Changes saved.",
+    "created": "{name} created.",
+    "deleted": "Deleted.",
+    "archived": "Archived.",
+    "restored": "Restored."
+  },
+  "referential": {
+    "tabs": {
+      "plant": "Plant",
+      "materials": "Materials and routings",
+      "shifts": "Calendars",
+      "reasons": "Downtime and scrap reasons"
+    },
+    "read_only": "Read only: master data is managed by administrators."
+  },
+  "plant": {
+    "site": "Site",
+    "code": "Code",
+    "name": "Name",
+    "sort_order": "Order",
+    "timezone": "Time zone",
+    "default_language": "Default language",
+    "execution_model": "Execution model",
+    "equipment_class": "Equipment class",
+    "empty": "No area yet: start with an area, then its lines, stations and equipment.",
+    "calendar_hint": "The opening time used by the OEE comes from the shift calendar:",
+    "levels": {
+      "area": "Area",
+      "work_center": "Line",
+      "work_unit": "Station",
+      "equipment": "Equipment"
+    },
+    "add": {
+      "area": "Add an area",
+      "work_center": "Add a line",
+      "work_unit": "Add a station",
+      "equipment": "Add equipment"
+    },
+    "execution_models": {
+      "discrete": "Discrete",
+      "batch": "Batch",
+      "continuous": "Continuous"
+    },
+    "code_taken": "The code {code} is already used at this level.",
+    "parent_archived": "The parent element is archived.",
+    "has_active_children": "Archive the elements it contains first.",
+    "used_by_routing": "This station is used by a validated routing: make that version obsolete first.",
+    "execution_model_unavailable": "Only the discrete model is available in this version.",
+    "timezone_invalid": "Unknown time zone: {timezone}."
+  },
+  "shift": {
+    "new": "New shift",
+    "start": "Start",
+    "end": "End",
+    "breaks": "Breaks (min)",
+    "weekdays": "Days",
+    "hours": "Hours",
+    "opening": "Opening time",
+    "none": "No shift yet.",
+    "weekly_total": "Opening time per week",
+    "minutes": {
+      "one": "{n} min",
+      "other": "{n} min"
+    },
+    "help": "Shifts repeat every week, in the site time zone ({timezone}). A shift ending before it starts ends the next day.",
+    "empty": "A shift cannot start and end at the same time.",
+    "break_too_long": "Breaks must be shorter than the shift.",
+    "days": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    }
+  },
+  "routing": {
+    "title": "Routing and bill of materials",
+    "versions": "Versions",
+    "new_version": "New version",
+    "none": "No routing yet: create a first version.",
+    "status": {
+      "draft": "Draft",
+      "validated": "Validated",
+      "obsolete": "Obsolete"
+    },
+    "validated_on": "validated on {date}",
+    "locked_help": "A validated version can no longer be changed: \"New version\" creates a draft copy. Work orders already released keep the version they were released with.",
+    "cannot_validate_yet": "This draft cannot be validated yet:",
+    "operations": "Operations",
+    "sequence": "Seq.",
+    "operation": "Operation",
+    "work_unit": "Station",
+    "standard_time": "Standard time (min per unit)",
+    "standard_time_short": "Std time (min/u)",
+    "setup_time": "Setup time (min)",
+    "setup_time_short": "Setup (min)",
+    "parameters": "Parameters",
+    "parameters_hint": "one per line, e.g. length: 120 mm",
+    "instructions": "Instructions",
+    "add_operation": "Add an operation",
+    "no_work_unit": "Create stations first.",
+    "bom": "Bill of materials (v{version})",
+    "component": "Component",
+    "quantity_per_unit": "Qty per {unit}",
+    "consumed_at": "Consumed at operation",
+    "add_component": "Add a component",
+    "no_component": "No component.",
+    "validate": "Validate v{version}",
+    "validate_help": "Validating makes the current validated version obsolete.",
+    "delete_draft": "Delete draft",
+    "make_obsolete": "Make obsolete",
+    "draft_created": "Draft v{version} created.",
+    "done": {
+      "validate": "Version {version} validated.",
+      "obsolete": "Version {version} is obsolete.",
+      "delete": "Draft {version} deleted."
+    },
+    "not_draft": "Only a draft version can be changed.",
+    "not_validated": "This version is not validated.",
+    "draft_exists": "A draft version already exists.",
+    "no_operation": "The routing has no operation.",
+    "work_unit_invalid": "Unknown station.",
+    "work_unit_archived": "A station of the routing is archived.",
+    "component_invalid": "Unknown or archived component.",
+    "component_archived": "A component of the bill of materials is archived.",
+    "component_taken": "{code} is already in the bill of materials.",
+    "bom_self": "A material cannot be its own component.",
+    "bom_cycle": "This component already contains the material in its own bill of materials.",
+    "sequence_taken": "Sequence {sequence} is already used.",
+    "operation_unknown": "No operation with sequence {sequence}."
+  },
+  "reason": {
+    "kinds": {
+      "downtime": "Downtime",
+      "scrap": "Scrap"
+    },
+    "code": "Code",
+    "name": "Name",
+    "category": "Category",
+    "new": "Add a reason",
+    "new_category": "Category",
+    "planned": "Planned (outside OEE)",
+    "unplanned": "Unplanned",
+    "planned_help": "Planned stop: taken out of the OEE opening time",
+    "work_units": "Offered on stations",
+    "work_units_help": "None checked: offered on every station.",
+    "offered_on": "stations:",
+    "none": "No reason in this category.",
+    "no_category": "No category yet.",
+    "rules_title": "Rules",
+    "rule_planned": "Planned or unplanned is set on the category.",
+    "rule_archive": "Reasons are archived, never deleted: past declarations keep their reason.",
+    "rule_order": "Arrows set the display order on shop-floor tablets.",
+    "rule_not_translated": "Names are entered once and are not translated.",
+    "load_defaults": "Load the default reason set",
+    "defaults_loaded": {
+      "one": "{n} default reason loaded.",
+      "other": "{n} default reasons loaded."
+    },
+    "code_taken": "The code {code} is already used.",
+    "category_archived": "The category is archived.",
+    "category_has_active_reasons": "Archive the reasons of this category first.",
+    "category_kind_mismatch": "A reason cannot move between downtime and scrap.",
+    "work_unit_invalid": "Unknown station."
+  },
+  "import": {
+    "title": "CSV import",
+    "kinds": {
+      "materials": "Import materials",
+      "work_orders": "Import work orders"
+    },
+    "file": "CSV file",
+    "preview": "Check the file",
+    "template": "Download the template",
+    "columns_label": "Columns (* required):",
+    "format_help": "Separator ; or , · UTF-8 · decimal comma accepted · dates 2026-12-20 10:00 or 20/12/2026 10:00 (site time).",
+    "preview_title": "Preview of {filename}",
+    "preview_title_nofile": "Preview",
+    "summary": "{rows} lines · {valid} valid · {errors} with errors",
+    "line": "Line",
+    "check": "Check",
+    "actions": {
+      "create": "New",
+      "update": "Update",
+      "unchanged": "Unchanged"
+    },
+    "confirm": {
+      "one": "Import {n} line",
+      "other": "Import {n} lines"
+    },
+    "confirm_blocked": "Import (blocked)",
+    "blocked": "All or nothing: nothing is imported while a line has an error. Fix the file and check it again.",
+    "ignored_columns": "Ignored columns: {columns}",
+    "done": "Import done: {created} created, {updated} updated, {unchanged} unchanged.",
+    "no_file": "Choose a file.",
+    "empty": "The file has no data line.",
+    "encoding": "The file is not UTF-8 encoded. Save it as \"CSV UTF-8\".",
+    "unreadable": "The file cannot be read as CSV ({detail}).",
+    "too_large": "The file is larger than {max_mb} MB.",
+    "too_many_rows": "The file has more than {max} lines.",
+    "missing_column": "Missing column: {column}.",
+    "duplicate_column": "Column {column} appears twice.",
+    "required": "{column} is required.",
+    "too_long": "{column}: {max} characters at most.",
+    "invalid_value": "{column}: unknown value \"{value}\".",
+    "duplicate_in_file": "Same key as line {line}.",
+    "material_unknown": "Unknown material {code}.",
+    "material_archived": "Material {code} is archived.",
+    "quantity_invalid": "Invalid quantity \"{value}\".",
+    "date_invalid": "{column}: invalid date \"{value}\".",
+    "dates_order": "The planned end is before the planned start.",
+    "priority_invalid": "Invalid priority \"{value}\" (0 to 1000).",
+    "columns": {
+      "materials": {
+        "code": "code",
+        "name": "name",
+        "unit": "unit",
+        "type": "type",
+        "tracking": "tracking"
+      },
+      "work_orders": {
+        "material": "material",
+        "quantity": "quantity",
+        "planned_start": "planned_start",
+        "planned_end": "planned_end",
+        "priority": "priority",
+        "number": "number",
+        "erp_reference": "erp_reference"
+      }
+    }
+  },
+  "setup": {
+    "title": "First start",
+    "steps": {
+      "1": "Language",
+      "2": "Site",
+      "3": "Administrator",
+      "4": "Starting data"
+    },
+    "next": "Next",
+    "back": "Back",
+    "finish": "Finish",
+    "language_help": "Default language of the site. Each user can choose another one.",
+    "site_help": "This instance runs one site (plant). Its time zone is used for shifts and reports.",
+    "site_name": "Site name",
+    "site_code": "Site code",
+    "admin_help": "This account manages users, master data and settings.",
+    "data_help": "What should the site start with? You can change everything later.",
+    "load_defaults": "Load the default downtime and scrap reasons",
+    "load_demo": "Load demo data (a machining line, materials and a validated routing)",
+    "then": "Then",
+    "then_plant": "describe the plant",
+    "then_import": "import materials (CSV)",
+    "summary": "Summary",
+    "summary_language": "Default language",
+    "summary_site": "Site",
+    "summary_database": "Database",
+    "summary_migrations": "Migrations",
+    "migrations_ok": "up to date",
+    "migrations_late": "late ({current}, expected {head}): run openmes db upgrade",
+    "already_done": "The first start has already been done.",
+    "demo_loaded": "Demo data loaded.",
+    "demo_exists": "Demo data is already there.",
+    "done": "Your site is ready.",
+    "confirm_password": "Confirm password"
   }
 }

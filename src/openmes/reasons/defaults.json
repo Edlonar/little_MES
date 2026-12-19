@@ -1,0 +1,46 @@
+{
+  "_comment": "Default reason set loaded on first start (M-15). Names are copied once, in the site language, then edited freely: entered data is not translated (spec v1.0).",
+  "downtime": [
+    {"code": "BRK", "planned": false, "name": {"en": "Breakdown", "fr": "Panne"}, "reasons": [
+      {"code": "BRK-ELE", "name": {"en": "Electrical", "fr": "Électrique"}},
+      {"code": "BRK-HYD", "name": {"en": "Hydraulic", "fr": "Hydraulique"}},
+      {"code": "BRK-MEC", "name": {"en": "Mechanical", "fr": "Mécanique"}},
+      {"code": "BRK-CTL", "name": {"en": "Control system", "fr": "Commande numérique / automate"}}
+    ]},
+    {"code": "SET", "planned": false, "name": {"en": "Setup / changeover", "fr": "Réglage / changement"}, "reasons": [
+      {"code": "SET-CHG", "name": {"en": "Product changeover", "fr": "Changement de série"}},
+      {"code": "SET-TOOL", "name": {"en": "Tool adjustment", "fr": "Réglage outil"}}
+    ]},
+    {"code": "MAT", "planned": false, "name": {"en": "Material shortage", "fr": "Manque matière"}, "reasons": [
+      {"code": "MAT-COMP", "name": {"en": "Missing component", "fr": "Manque composant"}},
+      {"code": "MAT-PACK", "name": {"en": "Missing packaging", "fr": "Manque emballage"}}
+    ]},
+    {"code": "ORG", "planned": false, "name": {"en": "Organisation", "fr": "Organisation"}, "reasons": [
+      {"code": "ORG-STAFF", "name": {"en": "No operator", "fr": "Absence opérateur"}},
+      {"code": "ORG-QUAL", "name": {"en": "Waiting for quality", "fr": "Attente qualité"}}
+    ]},
+    {"code": "PBRK", "planned": true, "name": {"en": "Planned break", "fr": "Pause planifiée"}, "reasons": [
+      {"code": "PBRK-MEAL", "name": {"en": "Meal break", "fr": "Pause repas"}},
+      {"code": "PBRK-MEET", "name": {"en": "Team meeting", "fr": "Réunion d'équipe"}}
+    ]},
+    {"code": "PMNT", "planned": true, "name": {"en": "Planned maintenance", "fr": "Maintenance planifiée"}, "reasons": [
+      {"code": "PMNT-PREV", "name": {"en": "Preventive maintenance", "fr": "Maintenance préventive"}},
+      {"code": "PMNT-CLEAN", "name": {"en": "Cleaning", "fr": "Nettoyage"}}
+    ]}
+  ],
+  "scrap": [
+    {"code": "DIM", "name": {"en": "Dimensional", "fr": "Dimensionnel"}, "reasons": [
+      {"code": "DIM-OUT", "name": {"en": "Out of tolerance", "fr": "Hors tolérance"}}
+    ]},
+    {"code": "ASP", "name": {"en": "Appearance", "fr": "Aspect"}, "reasons": [
+      {"code": "ASP-SCR", "name": {"en": "Scratch", "fr": "Rayure"}},
+      {"code": "ASP-BURR", "name": {"en": "Burr", "fr": "Bavure"}}
+    ]},
+    {"code": "MATQ", "name": {"en": "Material", "fr": "Matière"}, "reasons": [
+      {"code": "MATQ-DEF", "name": {"en": "Defective raw material", "fr": "Matière défectueuse"}}
+    ]},
+    {"code": "SETS", "name": {"en": "Setup", "fr": "Réglage"}, "reasons": [
+      {"code": "SETS-FIRST", "name": {"en": "First-off parts", "fr": "Pièces de réglage"}}
+    ]}
+  ]
+}

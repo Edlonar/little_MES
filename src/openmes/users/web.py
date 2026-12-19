@@ -42,9 +42,14 @@ def login_form(
     next: str | None = None,
     user: User | None = Depends(get_optional_user),
     lang: str = Depends(get_language),
+    db: Session = Depends(get_db),
 ) -> Response:
     if user is not None:
         return RedirectResponse(_safe_next(next), status_code=303)
+    from openmes.setup.service import needs_setup
+
+    if needs_setup(db):
+        return RedirectResponse("/setup", status_code=303)
     return render(request, "auth/login.html", lang=lang, user=None, next=_safe_next(next))
 
 

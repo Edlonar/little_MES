@@ -11,7 +11,7 @@
     <label>{{ t("audit.entity") }}
       <select name="entity_type">
         <option value="">—</option>
-        {% for et in ["user", "material", "work_order"] %}<option value="{{ et }}" {% if filters.entity_type == et %}selected{% endif %}>{{ t("audit.entities." ~ et) }}</option>{% endfor %}
+        {% for et in ["user", "site", "area", "work_center", "work_unit", "equipment", "shift", "material", "routing", "reason_category", "reason", "import", "work_order"] %}<option value="{{ et }}" {% if filters.entity_type == et %}selected{% endif %}>{{ t("audit.entities." ~ et) }}</option>{% endfor %}
       </select>
     </label>
     <label>{{ t("audit.from") }}<input type="date" name="start" value="{{ filters.start }}"></label>

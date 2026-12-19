@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Open MES" },
+  "app": {
+    "name": "Open MES"
+  },
   "nav": {
     "work_orders": "Ordres de fabrication",
     "materials": "Articles",
@@ -7,13 +9,19 @@
     "users": "Utilisateurs",
     "account": "Mon compte",
     "logout": "Déconnexion",
-    "language": "Langue"
+    "language": "Langue",
+    "referential": "Référentiel"
   },
   "action": {
     "save": "Enregistrer",
     "create": "Créer",
     "edit": "Modifier",
-    "filter": "Filtrer"
+    "filter": "Filtrer",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "delete": "Supprimer",
+    "move_up": "Monter",
+    "move_down": "Descendre"
   },
   "login": {
     "title": "Connexion",
@@ -22,7 +30,9 @@
     "submit": "Se connecter",
     "invalid": "Identifiant ou mot de passe incorrect, ou compte verrouillé."
   },
-  "account": { "title": "Mon compte" },
+  "account": {
+    "title": "Mon compte"
+  },
   "password": {
     "change": "Changer mon mot de passe",
     "current": "Mot de passe actuel",
@@ -76,6 +86,13 @@
       "none": "Aucune",
       "lot": "Par lot",
       "serial": "Par numéro de série"
+    },
+    "search": "Rechercher un article…",
+    "archived": "Cet article est archivé.",
+    "type_abbr": {
+      "raw": "MP",
+      "semi_finished": "SF",
+      "finished": "PF"
     }
   },
   "work_order": {
@@ -103,7 +120,10 @@
     "material_invalid": "Article inconnu ou inactif.",
     "number_taken": "Le numéro {number} est déjà utilisé.",
     "transition_not_allowed": "Cette action n'est pas possible dans le statut actuel.",
-    "count": { "one": "{n} ordre de fabrication", "other": "{n} ordres de fabrication" },
+    "count": {
+      "one": "{n} ordre de fabrication",
+      "other": "{n} ordres de fabrication"
+    },
     "status": {
       "created": "Créé",
       "planned": "Planifié",
@@ -143,7 +163,17 @@
     "entities": {
       "user": "Utilisateur",
       "material": "Article",
-      "work_order": "Ordre de fabrication"
+      "work_order": "Ordre de fabrication",
+      "site": "Site",
+      "area": "Zone",
+      "work_center": "Ligne",
+      "work_unit": "Poste",
+      "equipment": "Équipement",
+      "shift": "Équipe",
+      "routing": "Gamme",
+      "reason_category": "Catégorie de motifs",
+      "reason": "Motif",
+      "import": "Import CSV"
     },
     "actions": {
       "create": "Création",
@@ -153,7 +183,17 @@
       "login_failed": "Échec de connexion",
       "locked": "Compte verrouillé",
       "password_change": "Mot de passe changé",
-      "password_reset": "Mot de passe réinitialisé"
+      "password_reset": "Mot de passe réinitialisé",
+      "archive": "Archivé",
+      "restore": "Restauré",
+      "delete": "Supprimé",
+      "reorder": "Réordonné",
+      "import": "Importé",
+      "operation_add": "Opération ajoutée",
+      "operation_update": "Opération modifiée",
+      "operation_remove": "Opération retirée",
+      "bom_add": "Composant ajouté",
+      "bom_remove": "Composant retiré"
     }
   },
   "error": {
@@ -165,5 +205,277 @@
     "csrf": "Votre session a expiré. Rechargez la page et réessayez.",
     "invalid_input": "Certains champs sont invalides.",
     "site_required": "Aucun site n'est configuré."
+  },
+  "state": {
+    "archived": "Archivé"
+  },
+  "message": {
+    "saved": "Modifications enregistrées.",
+    "created": "{name} créé.",
+    "deleted": "Supprimé.",
+    "archived": "Archivé.",
+    "restored": "Restauré."
+  },
+  "referential": {
+    "tabs": {
+      "plant": "Usine",
+      "materials": "Articles et gammes",
+      "shifts": "Calendriers",
+      "reasons": "Motifs d'arrêt et de rebut"
+    },
+    "read_only": "Lecture seule : le référentiel est géré par les administrateurs."
+  },
+  "plant": {
+    "site": "Site",
+    "code": "Code",
+    "name": "Libellé",
+    "sort_order": "Ordre",
+    "timezone": "Fuseau horaire",
+    "default_language": "Langue par défaut",
+    "execution_model": "Modèle d'exécution",
+    "equipment_class": "Classe d'équipement",
+    "empty": "Aucune zone : commencez par une zone, puis ses lignes, postes et équipements.",
+    "calendar_hint": "Le temps d'ouverture du TRS vient du calendrier d'équipes :",
+    "levels": {
+      "area": "Zone",
+      "work_center": "Ligne",
+      "work_unit": "Poste",
+      "equipment": "Équipement"
+    },
+    "add": {
+      "area": "Ajouter une zone",
+      "work_center": "Ajouter une ligne",
+      "work_unit": "Ajouter un poste",
+      "equipment": "Ajouter un équipement"
+    },
+    "execution_models": {
+      "discrete": "Discret",
+      "batch": "Batch",
+      "continuous": "Continu"
+    },
+    "code_taken": "Le code {code} est déjà utilisé à ce niveau.",
+    "parent_archived": "L'élément parent est archivé.",
+    "has_active_children": "Archivez d'abord les éléments qu'il contient.",
+    "used_by_routing": "Ce poste est utilisé par une gamme validée : rendez d'abord cette version obsolète.",
+    "execution_model_unavailable": "Seul le modèle discret est disponible dans cette version.",
+    "timezone_invalid": "Fuseau horaire inconnu : {timezone}."
+  },
+  "shift": {
+    "new": "Nouvelle équipe",
+    "start": "Début",
+    "end": "Fin",
+    "breaks": "Pauses (min)",
+    "weekdays": "Jours",
+    "hours": "Horaires",
+    "opening": "Temps d'ouverture",
+    "none": "Aucune équipe.",
+    "weekly_total": "Temps d'ouverture par semaine",
+    "minutes": {
+      "one": "{n} min",
+      "other": "{n} min"
+    },
+    "help": "Les équipes se répètent chaque semaine, à l'heure du site ({timezone}). Une équipe qui finit avant de commencer se termine le lendemain.",
+    "empty": "Une équipe ne peut pas commencer et finir à la même heure.",
+    "break_too_long": "Les pauses doivent être plus courtes que l'équipe.",
+    "days": {
+      "1": "lun.",
+      "2": "mar.",
+      "3": "mer.",
+      "4": "jeu.",
+      "5": "ven.",
+      "6": "sam.",
+      "7": "dim."
+    }
+  },
+  "routing": {
+    "title": "Gamme et nomenclature",
+    "versions": "Versions",
+    "new_version": "Nouvelle version",
+    "none": "Aucune gamme : créez une première version.",
+    "status": {
+      "draft": "Brouillon",
+      "validated": "Validée",
+      "obsolete": "Obsolète"
+    },
+    "validated_on": "validée le {date}",
+    "locked_help": "Une version validée n'est plus modifiable : « Nouvelle version » crée un brouillon. Les OF déjà lancés gardent la version figée au lancement.",
+    "cannot_validate_yet": "Ce brouillon ne peut pas encore être validé :",
+    "operations": "Opérations",
+    "sequence": "Séq.",
+    "operation": "Opération",
+    "work_unit": "Poste",
+    "standard_time": "Temps standard (min par unité)",
+    "standard_time_short": "Temps std (min/u)",
+    "setup_time": "Temps de réglage (min)",
+    "setup_time_short": "Réglage (min)",
+    "parameters": "Paramètres",
+    "parameters_hint": "un par ligne, ex. longueur : 120 mm",
+    "instructions": "Instructions",
+    "add_operation": "Ajouter une opération",
+    "no_work_unit": "Créez d'abord des postes.",
+    "bom": "Nomenclature (v{version})",
+    "component": "Composant",
+    "quantity_per_unit": "Qté par {unit}",
+    "consumed_at": "Consommé à l'opération",
+    "add_component": "Ajouter un composant",
+    "no_component": "Aucun composant.",
+    "validate": "Valider la v{version}",
+    "validate_help": "Valider rend obsolète la version validée actuelle.",
+    "delete_draft": "Supprimer le brouillon",
+    "make_obsolete": "Rendre obsolète",
+    "draft_created": "Brouillon v{version} créé.",
+    "done": {
+      "validate": "Version {version} validée.",
+      "obsolete": "La version {version} est obsolète.",
+      "delete": "Brouillon {version} supprimé."
+    },
+    "not_draft": "Seule une version brouillon peut être modifiée.",
+    "not_validated": "Cette version n'est pas validée.",
+    "draft_exists": "Une version brouillon existe déjà.",
+    "no_operation": "La gamme n'a aucune opération.",
+    "work_unit_invalid": "Poste inconnu.",
+    "work_unit_archived": "Un poste de la gamme est archivé.",
+    "component_invalid": "Composant inconnu ou archivé.",
+    "component_archived": "Un composant de la nomenclature est archivé.",
+    "component_taken": "{code} est déjà dans la nomenclature.",
+    "bom_self": "Un article ne peut pas être son propre composant.",
+    "bom_cycle": "Ce composant contient déjà l'article dans sa propre nomenclature.",
+    "sequence_taken": "La séquence {sequence} est déjà utilisée.",
+    "operation_unknown": "Aucune opération de séquence {sequence}."
+  },
+  "reason": {
+    "kinds": {
+      "downtime": "Arrêts",
+      "scrap": "Rebuts"
+    },
+    "code": "Code",
+    "name": "Libellé",
+    "category": "Catégorie",
+    "new": "Ajouter un motif",
+    "new_category": "Catégorie",
+    "planned": "Planifié (hors TRS)",
+    "unplanned": "Non planifié",
+    "planned_help": "Arrêt planifié : retiré du temps d'ouverture du TRS",
+    "work_units": "Proposé sur les postes",
+    "work_units_help": "Aucun coché : proposé sur tous les postes.",
+    "offered_on": "postes :",
+    "none": "Aucun motif dans cette catégorie.",
+    "no_category": "Aucune catégorie.",
+    "rules_title": "Règles",
+    "rule_planned": "Le caractère planifié est porté par la catégorie.",
+    "rule_archive": "Un motif s'archive, il ne se supprime pas : les déclarations passées gardent leur motif.",
+    "rule_order": "Les flèches fixent l'ordre d'affichage sur les tablettes.",
+    "rule_not_translated": "Les libellés sont saisis une fois et ne sont pas traduits.",
+    "load_defaults": "Charger le jeu de motifs par défaut",
+    "defaults_loaded": {
+      "one": "{n} motif par défaut chargé.",
+      "other": "{n} motifs par défaut chargés."
+    },
+    "code_taken": "Le code {code} est déjà utilisé.",
+    "category_archived": "La catégorie est archivée.",
+    "category_has_active_reasons": "Archivez d'abord les motifs de cette catégorie.",
+    "category_kind_mismatch": "Un motif ne peut pas passer des arrêts aux rebuts.",
+    "work_unit_invalid": "Poste inconnu."
+  },
+  "import": {
+    "title": "Import CSV",
+    "kinds": {
+      "materials": "Importer des articles",
+      "work_orders": "Importer des OF"
+    },
+    "file": "Fichier CSV",
+    "preview": "Contrôler le fichier",
+    "template": "Télécharger le modèle",
+    "columns_label": "Colonnes (* obligatoires) :",
+    "format_help": "Séparateur ; ou , · UTF-8 · virgule décimale acceptée · dates 2026-12-20 10:00 ou 20/12/2026 10:00 (heure du site).",
+    "preview_title": "Aperçu de {filename}",
+    "preview_title_nofile": "Aperçu",
+    "summary": "{rows} lignes · {valid} valides · {errors} en erreur",
+    "line": "Ligne",
+    "check": "Contrôle",
+    "actions": {
+      "create": "Nouveau",
+      "update": "Mise à jour",
+      "unchanged": "Inchangé"
+    },
+    "confirm": {
+      "one": "Importer {n} ligne",
+      "other": "Importer {n} lignes"
+    },
+    "confirm_blocked": "Importer (bloqué)",
+    "blocked": "Import tout ou rien : rien n'est importé tant qu'une ligne est en erreur. Corrigez le fichier puis rechargez-le.",
+    "ignored_columns": "Colonnes ignorées : {columns}",
+    "done": "Import terminé : {created} créés, {updated} mis à jour, {unchanged} inchangés.",
+    "no_file": "Choisissez un fichier.",
+    "empty": "Le fichier ne contient aucune ligne de données.",
+    "encoding": "Le fichier n'est pas encodé en UTF-8. Enregistrez-le en « CSV UTF-8 ».",
+    "unreadable": "Le fichier n'est pas un CSV lisible ({detail}).",
+    "too_large": "Le fichier dépasse {max_mb} Mo.",
+    "too_many_rows": "Le fichier dépasse {max} lignes.",
+    "missing_column": "Colonne manquante : {column}.",
+    "duplicate_column": "La colonne {column} apparaît deux fois.",
+    "required": "{column} est obligatoire.",
+    "too_long": "{column} : {max} caractères au plus.",
+    "invalid_value": "{column} : valeur inconnue « {value} ».",
+    "duplicate_in_file": "Même clé que la ligne {line}.",
+    "material_unknown": "Article inconnu {code}.",
+    "material_archived": "L'article {code} est archivé.",
+    "quantity_invalid": "Quantité invalide « {value} ».",
+    "date_invalid": "{column} : date invalide « {value} ».",
+    "dates_order": "La fin prévue est avant le début prévu.",
+    "priority_invalid": "Priorité invalide « {value} » (0 à 1000).",
+    "columns": {
+      "materials": {
+        "code": "code",
+        "name": "libelle",
+        "unit": "unite",
+        "type": "type",
+        "tracking": "tracabilite"
+      },
+      "work_orders": {
+        "material": "article",
+        "quantity": "quantite",
+        "planned_start": "debut_prevu",
+        "planned_end": "fin_prevue",
+        "priority": "priorite",
+        "number": "numero",
+        "erp_reference": "ref_erp"
+      }
+    }
+  },
+  "setup": {
+    "title": "Première installation",
+    "steps": {
+      "1": "Langue",
+      "2": "Site",
+      "3": "Administrateur",
+      "4": "Données de départ"
+    },
+    "next": "Suivant",
+    "back": "Retour",
+    "finish": "Terminer",
+    "language_help": "Langue par défaut du site. Chaque utilisateur peut en choisir une autre.",
+    "site_help": "Cette instance gère un site (usine). Son fuseau horaire sert aux équipes et aux rapports.",
+    "site_name": "Nom du site",
+    "site_code": "Code du site",
+    "admin_help": "Ce compte gère les utilisateurs, le référentiel et les paramètres.",
+    "data_help": "Avec quoi démarrer ? Tout reste modifiable ensuite.",
+    "load_defaults": "Charger les motifs d'arrêt et de rebut par défaut",
+    "load_demo": "Charger des données de démo (une ligne d'usinage, des articles et une gamme validée)",
+    "then": "Ensuite",
+    "then_plant": "décrire l'usine",
+    "then_import": "importer des articles (CSV)",
+    "summary": "Récapitulatif",
+    "summary_language": "Langue par défaut",
+    "summary_site": "Site",
+    "summary_database": "Base",
+    "summary_migrations": "Migrations",
+    "migrations_ok": "à jour",
+    "migrations_late": "en retard ({current}, attendu {head}) : lancez openmes db upgrade",
+    "already_done": "La première installation a déjà été faite.",
+    "demo_loaded": "Données de démo chargées.",
+    "demo_exists": "Les données de démo sont déjà là.",
+    "done": "Votre site est prêt.",
+    "confirm_password": "Confirmer le mot de passe"
   }
 }
